@@ -11,6 +11,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeStatic } from './merge.js';
 import { enhanceMaterials, skyEnvironment, withFilm } from './lookdev.js';
 import { buildPlanGroup, PLANS } from './plan3d.js';
+import { loadPredio } from './predio.js';
 
 // cartão de folhagem: tufo de folhas recortado por transparência (substitui as copas de esferas)
 function leafCardTex() {
@@ -254,207 +255,34 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); return m;
   };
 
-  // ===== corpo do prédio, conforme as vistas oficiais (frente, quina esquerda e fundos) =====
-  const dark = M(0x57524d, { bumpMap: noise, bumpScale: 1.2 });
-  const light = M(0xcdc4b7, { bumpMap: noise, bumpScale: 1.0 });
-  const inner = M(0xddd3c5, { bumpMap: noise, bumpScale: 0.8 });
-  const corn = M(0x59544f, { roughness: 0.85 });
-  const G = (x, y, z, ry = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g); return g; };
-  const gb = (g, w, h, d, mat, x, y, z, cast = true) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; g.add(m); return m; };
-  const gp = (g, w, h, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); g.add(m); return m; };
-  const blk = (x0, x1, y0, y1, z0, z1, mat) => box(x1 - x0, y1 - y0, z1 - z0, mat, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-  const winMats = {};
-  const winMat = (lit, tall, v) => {
-    const key = `${lit}${tall}${v}`;
-    if (!winMats[key]) {
-      const t = windowTex(lit, tall, v * 13 + (tall ? 5 : 1));
-      winMats[key] = lit
-        ? new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1.45, roughness: 0.5 })
-        : new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.06, metalness: 0, ior: 1.52, reflectivity: 0.6, envMapIntensity: 1.6, userData: { flat: true } }); // vidro: reflete o céu do entardecer
-    }
-    return winMats[key];
-  };
-  const rw = rng(42);
-  // janela no plano local (vidro em z=0 olhando para +z), com caixilho preto, moldura de reboco e peitoril
-  const win = (g, x, y, w, h, { lit = rw() < 0.75, surround = true } = {}) => {
-    gp(g, w, h, winMat(lit, h > 1.9, Math.floor(rw() * 3)), x, y, 0.012);
-    for (const [bw, bh, ox, oy] of [[w + 0.06, 0.05, 0, h / 2], [w + 0.06, 0.05, 0, -h / 2], [0.05, h, -w / 2, 0], [0.05, h, w / 2, 0]]) gb(g, bw, bh, 0.06, metal, x + ox, y + oy, 0.03, false);
-    if (surround) for (const [bw, bh, ox, oy] of [[w + 0.32, 0.12, 0, h / 2 + 0.1], [0.12, h + 0.2, -w / 2 - 0.1, 0], [0.12, h + 0.2, w / 2 + 0.1, 0]]) gb(g, bw, bh, 0.06, light, x + ox, y + oy, 0.03, false);
-    gb(g, w + 0.36, 0.07, 0.15, light, x, y - h / 2 - 0.05, 0.06, false);
-  };
-  const rail = new THREE.MeshBasicMaterial({ map: railTex(), alphaTest: 0.4, side: THREE.DoubleSide });
-  const railing = (g, x, y, w) => { gp(g, w, 1.0, rail, x, y + 0.5, 0.02); gb(g, w, 0.05, 0.06, metal, x, y + 1.02, 0.02, false); };
-  const FL = [3, 6, 9];
-
-  // laje sobre os pilotis
-  blk(-5.05, 5.05, 2.78, 3.0, -11.05, 10.05, corn);
-
-  // --- bloco da frente (z 6.8..10): loggias à esquerda, painel claro com janelas à direita
-  blk(-5, -4.55, 3, 12, 6.8, 10, dark);
-  blk(-4.55, -1.4, 3, 12, 6.8, 8.7, inner);
-  blk(-1.4, -0.55, 3, 12, 6.8, 10, light);
-  blk(-0.55, -0.15, 3, 12, 6.8, 10, dark);
-  blk(-0.15, 4.6, 3, 12, 6.8, 10, light);
-  blk(4.6, 5, 3, 12, 6.8, 10, dark);
-  const fr = G(0, 0, 10);
-  for (const f of FL) {
-    blk(-4.55, -1.4, f - 0.02, f + 0.16, 8.7, 10.02, corn); // laje da varanda
-    const lg = G(0, 0, 8.7);
-    win(lg, -2.7, f + 1.2, 1.25, 2.3, { lit: true, surround: false });
-    win(lg, -1.85, f + 1.55, 0.35, 1.2, { lit: true, surround: false });
-    railing(fr, -2.975, f + 0.16, 3.15);
-    const d = new THREE.Mesh(new THREE.CircleGeometry(0.1, 16), lamp); d.rotation.x = Math.PI / 2; d.position.set(-2.95, f + 2.82, 9.4); scene.add(d);
-    const pl = new THREE.PointLight(0xffc98f, 4, 5, 1.8); pl.position.set(-2.95, f + 2.4, 9.5); scene.add(pl);
-    const pot = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), M(0x3e5f34, { roughness: 1 })); pot.position.set(-4.15, f + 0.65, 9.2); pot.scale.y = 1.3; scene.add(pot);
-    win(fr, 0.95, f + 1.55, 1.3, 2.05);
-    win(fr, 3.6, f + 1.55, 1.3, 2.05);
-  }
-  blk(-4.55, -1.4, 11.84, 12, 8.7, 10.02, corn);
-  for (const y of [6, 9]) blk(-0.15, 4.6, y - 0.04, y + 0.04, 10, 10.03, corn);
-  // fitas de LED nas bordas das lajes, dobrando a quina esquerda
-  for (const y of [3, 6, 9, 11.98]) {
-    box(3.66, 0.06, 0.06, led, -3.2, y - 0.08, 10.03, false);
-    box(0.06, 0.06, 3.26, led, -5.03, y - 0.08, 8.4, false);
-  }
-  // coluna de tijolos de vidro iluminada na lateral esquerda
-  plane(0.62, 8.6, new THREE.MeshBasicMaterial({ map: blockTex(), color: new THREE.Color(1.35, 1.3, 1.2) }), -5.02, 7.5, 7.25, -Math.PI / 2);
-
-  // --- bloco do meio (z -6.2..6.8): mais baixo e recuado, claro com faixas escuras
-  blk(-4.1, 4.4, 3, 11.8, -6.2, 5.3, light);
-  blk(-3.2, 3.5, 3, 11.8, 5.3, 6.8, inner);
-  blk(-4.2, 4.5, 11.8, 12.3, -6.25, 6.8, corn);
-  for (const y of [6, 9]) { blk(-4.14, -4.1, y - 0.07, y + 0.07, -6.2, 5.3, dark); blk(4.4, 4.44, y - 0.07, y + 0.07, -6.2, 5.3, dark); }
-  blk(-4.16, -4.1, 3, 11.8, 0.2, 1.0, dark); blk(4.4, 4.46, 3, 11.8, 0.2, 1.0, dark);
-  const ls = G(-4.1, 0, 0, -Math.PI / 2), rs = G(4.4, 0, 0, Math.PI / 2);
-  for (const f of FL) {
-    for (const z of [4.2, 2.3, -0.9, -3.1]) win(ls, z, f + 1.55, 0.95, 1.5);
-    win(ls, -5.1, f + 1.9, 0.5, 0.6, { surround: false });
-    for (const z of [4.2, 2.3, -0.9, -3.1]) win(rs, -z, f + 1.55, 0.95, 1.5);
-    // sacadinhas recuadas nas duas laterais, junto ao bloco da frente
-    for (const sx of [-1, 1]) {
-      const xe = sx < 0 ? -4.1 : 4.4, xi = sx < 0 ? -3.2 : 3.5;
-      blk(Math.min(xe, xi), Math.max(xe, xi), f - 0.02, f + 0.14, 5.3, 6.8, corn);
-      const g = G(xi, 0, 6.05, sx * Math.PI / 2);
-      win(g, 0, f + 1.2, 0.9, 2.2, { lit: true, surround: false });
-      railing(G(xe, 0, 6.05, sx * Math.PI / 2), 0, f + 0.14, 1.5);
-    }
-  }
-
-  // --- bloco dos fundos (z -11..-6.2): loggia central e duas janelas por andar
-  blk(-5, -1.9, 3, 12, -11, -6.2, dark);
-  blk(1.9, 5, 3, 12, -11, -6.2, dark);
-  blk(-1.9, 1.9, 3, 12, -9.7, -6.2, inner);
-  const rr = G(0, 0, -11, Math.PI), rl = G(0, 0, -9.7, Math.PI);
-  for (const f of FL) {
-    blk(-1.9, 1.9, f - 0.02, f + 0.16, -11.02, -9.7, corn);
-    win(rr, 3.45, f + 1.55, 1.1, 1.6); win(rr, -3.45, f + 1.55, 1.1, 1.6);
-    win(rl, -0.8, f + 1.2, 1.0, 2.25, { lit: true, surround: false }); win(rl, 0.8, f + 1.2, 1.0, 2.25, { lit: true, surround: false });
-    railing(rr, 0, f + 0.16, 3.8);
-    const d = new THREE.Mesh(new THREE.CircleGeometry(0.1, 16), lamp); d.rotation.x = Math.PI / 2; d.position.set(0, f + 2.82, -10.4); scene.add(d);
-  }
-  blk(-1.9, 1.9, 11.84, 12, -11.02, -9.7, corn);
-  // torre da escada e do elevador com o nome Sobanski
-  blk(-5, -3, 3, 14.4, -9.2, -6.2, dark);
-  blk(-5.15, -2.85, 14.4, 14.65, -9.35, -6.05, corn);
-  plane(1.9, 0.55, new THREE.MeshBasicMaterial({ map: nameTex(), transparent: true }), -5.02, 13.3, -7.7, -Math.PI / 2);
-
-  // cornijas clássicas nos blocos da frente e dos fundos
-  const cornice = (x0, x1, z0, z1) => {
-    const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-    box(w + 0.1, 0.45, d + 0.1, corn, cx, 12.22, cz);
-    box(w + 0.5, 0.15, d + 0.5, corn, cx, 12.52, cz);
-    box(w + 0.3, 0.55, d + 0.3, dark, cx, 12.87, cz);
-    box(w + 0.34, 0.06, d + 0.34, corn, cx, 12.95, cz, false);
-    box(w + 0.46, 0.12, d + 0.46, corn, cx, 13.2, cz);
-  };
-  cornice(-5, 5, 6.8, 10);
-  cornice(-5, 5, -11, -6.2);
-
-  // --- térreo: arcadas, hall envidraçado, salão e garagem sob o prédio
-  const archWall = (x0, x1, arches) => {
-    const sh = new THREE.Shape(); sh.moveTo(x0, 0); sh.lineTo(x1, 0); sh.lineTo(x1, 2.78); sh.lineTo(x0, 2.78); sh.lineTo(x0, 0);
-    for (const [a0, a1] of arches) {
-      const r = (a1 - a0) / 2, c = (a0 + a1) / 2, spring = 2.55 - Math.min(r, 1.1);
-      const h = new THREE.Path(); h.moveTo(a0, 0); h.lineTo(a0, spring); h.absellipse(c, spring, r, 2.55 - spring, Math.PI, 0, true); h.lineTo(a1, 0); h.lineTo(a0, 0);
-      sh.holes.push(h);
-    }
-    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.4, bevelEnabled: false, curveSegments: 24 });
-    const m = new THREE.Mesh(geo, dark); m.castShadow = m.receiveShadow = true; scene.add(m); return m;
-  };
-  archWall(-0.15, 5.05, [[0.25, 2.4], [2.7, 4.65]]).position.z = 9.65;
-  archWall(-5.05, 5.05, [[-4.5, -0.35], [0.35, 4.5]]).position.z = -11.05;
-  // hall com caixilhos em arco (porta de entrada)
-  blk(-4.65, -0.3, 0, 2.78, 6.2, 9.45, inner);
-  const hallGlow = M(0xfff1dc, { emissive: 0xffd8a0, emissiveIntensity: 0.55 });
-  plane(4.3, 2.75, hallGlow, -2.47, 1.38, 9.46);
-  for (const x of [-4.62, -3.17, -1.72, -0.32]) box(0.07, 2.78, 0.08, metal, x, 1.39, 9.6, false);
-  box(4.4, 0.07, 0.08, metal, -2.47, 2.0, 9.6, false);
-  for (const cx of [-3.895, -2.445, -1.02]) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.035, 6, 32, Math.PI), metal); t.position.set(cx, 2.0, 9.6); t.scale.y = 1.05; scene.add(t); }
-  const hl = new THREE.PointLight(0xffd8a0, 10, 9, 1.6); hl.position.set(-2.5, 2.3, 10.4); scene.add(hl);
-  // salão de festas e áreas comuns (metade esquerda do térreo)
-  blk(-4.65, -0.3, 0, 2.78, -10.5, 6.2, light);
-  const gs = G(-4.65, 0, 0, -Math.PI / 2);
-  for (const z of [3.5, 0.5, -2.5, -5.5]) win(gs, z, 1.4, 1.6, 1.3, { lit: true });
-  // pilares e garagem sob o prédio
-  for (const z of [5.4, 1.4, -2.6, -6.6]) box(0.45, 2.78, 0.45, dark, 4.75, 1.39, z);
-  box(5.2, 0.04, 21.0, M(0x8d8780, { bumpMap: noise, bumpScale: 0.6 }), 2.4, 0.04, -0.5, false);
-  for (const z of [7.5, 3.5, -0.5, -4.5, -8.5]) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.14, 16), lamp); d.rotation.x = Math.PI / 2; d.position.set(2.4, 2.76, z); scene.add(d); }
-  const gl = new THREE.PointLight(0xffd2a0, 14, 14, 1.5); gl.position.set(2.4, 2.3, 0); scene.add(gl);
-  const car = (x, z, color) => {
-    const c = G(x, 0, z), body = M(color, { roughness: 0.25, metalness: 0.6 }), glassM = M(0x1d232a, { roughness: 0.1, metalness: 0.5 });
-    gb(c, 1.8, 0.6, 4.3, body, 0, 0.55, 0); gb(c, 1.6, 0.5, 2.2, glassM, 0, 1.08, -0.2);
-    for (const [wx, wz] of [[-0.85, 1.35], [0.85, 1.35], [-0.85, -1.35], [0.85, -1.35]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.24, 16), M(0x111111)); w.rotation.z = Math.PI / 2; w.position.set(wx, 0.33, wz); c.add(w); }
-  };
-  car(2.6, 4.2, 0xe9e9e7); car(2.6, -1.4, 0x8f9499); car(2.6, -7.2, 0xd8d8d6);
-
-  // --- lote: piso, calçada, rua, muro com portões e letreiro
+  // ===== o prédio: modelo 3D do projeto (SketchUp da arquiteta), carregado à parte (js/predio.js) =====
+  // o chão em volta do lote; o lote, a rua, o muro e o prédio vêm do modelo
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), M(0x1d2618, { roughness: 1 }));
-  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-  box(20, 0.05, 27.2, M(0x2f3a24, { roughness: 1 }), 0, 0.02, -1.4, false);
-  box(9.5, 0.06, 26.8, M(0x8b857d, { bumpMap: noise, bumpScale: 0.8 }), 5.0, 0.03, -1.4, false);
-  box(300, 0.16, 3.0, M(0x9a948b, { bumpMap: noise, bumpScale: 0.8 }), 0, 0.08, 14.0, false);
-  box(300, 0.05, 10, M(0x242528, { roughness: 0.85 }), 0, 0.025, 20.5, false);
-  const muroM = M(0x6e6862, { bumpMap: noise, bumpScale: 1 });
-  const wallSeg = (x0, x1, h = 2.6) => { blk(x0, x1, 0, h, 12.0, 12.4, muroM); blk(x0 - 0.03, x1 + 0.03, h, h + 0.08, 11.97, 12.43, corn); };
-  wallSeg(-10, -8.7); wallSeg(-6.0, -5.9); wallSeg(-4.0, 1.45); wallSeg(6.5, 6.9, 3.0); wallSeg(8.4, 10, 3.0);
-  blk(-8.7, -6.0, 2.35, 2.6, 12.0, 12.4, muroM); blk(-5.9, -4.0, 2.35, 2.6, 12.0, 12.4, muroM);
-  // portões de garagem pretos (largo e estreito)
-  const door = M(0x1e1e20, { roughness: 0.5, metalness: 0.3 });
-  blk(-8.7, -6.0, 0, 2.35, 12.1, 12.25, door); blk(-5.9, -4.0, 0, 2.35, 12.1, 12.25, door);
-  for (let y = 0.3; y < 2.3; y += 0.32) { box(2.7, 0.02, 0.04, metal, -7.35, y, 12.27, false); box(1.9, 0.02, 0.04, metal, -4.95, y, 12.27, false); }
-  // letreiro iluminado com o nome do edifício e boas-vindas em polonês e ucraniano
-  plane(5.2, 1.55, new THREE.MeshBasicMaterial({ map: signTex(), color: new THREE.Color(1.18, 1.14, 1.06) }), -1.27, 1.55, 12.41);
-  blk(-4.0, 1.45, 0, 0.45, 12.4, 12.9, muroM);
-  // portão de ferro em arco da garagem e portão de pedestres
-  const gateTex = railTex(); gateTex.wrapS = THREE.RepeatWrapping; gateTex.repeat.set(2.2, 1.3);
-  const gateM = new THREE.MeshBasicMaterial({ map: gateTex, alphaTest: 0.4, side: THREE.DoubleSide });
-  plane(5.0, 2.3, gateM, 4.0, 1.15, 12.2);
-  const arch = new THREE.Mesh(new THREE.TorusGeometry(2.5, 0.05, 6, 48, Math.PI), metal); arch.position.set(4.0, 2.3, 12.2); arch.scale.y = 0.38; scene.add(arch);
-  const pg2 = gateTex.clone(); pg2.repeat.set(0.7, 1.2); pg2.needsUpdate = true;
-  plane(1.45, 2.6, new THREE.MeshBasicMaterial({ map: pg2, alphaTest: 0.4, side: THREE.DoubleSide }), 7.65, 1.3, 12.2);
-  // muros laterais e do fundo
-  blk(-10.1, -9.9, 0, 2.2, -14.8, 12.0, muroM); blk(9.9, 10.1, 0, 2.2, -14.8, 12.0, muroM); blk(-10, 10, 0, 2.2, -15, -14.8, muroM);
-
-  // palmeira em frente às varandas
-  {
-    const pm = G(-2.7, 0, 11.2), trunkM = M(0x6e5a44, { roughness: 1 }), frondM = M(0x3f6b34, { roughness: 0.9, side: THREE.DoubleSide });
-    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.32, 6.2, 10), trunkM); tr.position.y = 3.1; tr.castShadow = true; pm.add(tr);
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2, tilt = 0.35 + (i % 3) * 0.25;
-      const fg = new THREE.Group(); fg.position.y = 6.15; fg.rotation.set(0, a, 0); pm.add(fg);
-      const leaf = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 2.6, 1, 6), frondM);
-      const pos = leaf.geometry.attributes.position;
-      for (let k = 0; k < pos.count; k++) { const yy = pos.getY(k) + 1.3; pos.setZ(k, -0.12 * yy * yy); pos.setX(k, pos.getX(k) * (1 - yy / 2.9)); }
-      leaf.geometry.computeVertexNormals();
-      leaf.rotation.x = -Math.PI / 2 + tilt; leaf.position.set(0, 0, 1.25); leaf.castShadow = true; fg.add(leaf);
-    }
-  }
-
-  // luzes rasantes no muro e na fachada
-  const cone = new THREE.MeshBasicMaterial({ map: coneTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-  for (const x of [-9.35, -5.95, -3.6, 1.1, 6.7, 8.6, 9.6]) plane(1.0, 2.3, cone, x, 1.15, 12.42);
-  for (const x of [-4.8, -0.35, 4.8]) plane(1.2, 4.0, cone, x, 2.0, 10.42);
-  for (const [x, z] of [[-6.5, 13.4], [4.5, 13.4], [-1.3, 13.6]]) { const p = new THREE.PointLight(0xffbf80, 7, 12, 1.7); p.position.set(x, 0.6, z); scene.add(p); }
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.03; ground.receiveShadow = true; scene.add(ground);
+  const dark = M(0x5e5852, { bumpMap: noise, bumpScale: 1.2 });
+  const light = M(0xcfc6b9, { bumpMap: noise, bumpScale: 1.0 });
+  const corn = M(0x4f4a45, { roughness: 0.85 });
+  const glassM = new THREE.MeshPhysicalMaterial({ color: 0x1b2026, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.32, envMapIntensity: 1.4, depthWrite: false });
+  const roomGlow = M(0xf4e7d4, { emissive: 0xffcf96, emissiveIntensity: 0.42, roughness: 0.9 }); // interiores acesos: cortinas e paredes vistas pelas janelas
+  const blockGlow = M(0xf3f6f3, { emissive: 0xfff0d8, emissiveIntensity: 0.9, roughness: 0.3 });
+  // acabamentos do entardecer das imagens oficiais, aplicados pelo nome do material do SketchUp
+  const LOOK = {
+    Color_M02: dark, __Color_M01_1: light, Color_M01: light, Color_M08: corn, __Color_009_5: corn,
+    Color_E05: roomGlow, bloco_de_vidro_2: blockGlow,
+  };
+  const predioReady = loadPredio('assets/predio.glb', {
+    onMaterial(m) {
+      if (LOOK[m.name]) return LOOK[m.name];
+      if (/vidro|glass/i.test(m.name) && m.name !== 'bloco_de_vidro_2') return glassM;
+      if (m.name === 'guarda-corpo') { m.side = THREE.DoubleSide; m.metalness = 0.55; m.roughness = 0.4; return m; }
+      return m;
+    },
+  }).then((g) => {
+    scene.add(g);
+    enhanceMaterials(g, { normalScale: 0.6, anisotropy: renderer.capabilities.getMaxAnisotropy() });
+    renderer.shadowMap.needsUpdate = true; dirty = true;
+    return g;
+  });
 
   // vegetação
   const rt = rng(3);
@@ -559,7 +387,8 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   // compila já na variante "desenho em textura" (sem tom de cor no material), que é a usada de fato
   // pelo pós-processamento; com o alvo nulo a variante era outra e a compilação se repetia depois
   const asTarget = (rt, fn) => { const t = renderer.getRenderTarget(); renderer.setRenderTarget(rt); const r = fn(); renderer.setRenderTarget(t); return r; };
-  asTarget(composer.renderTarget1, () => (parallel ? renderer.compileAsync(scene, camera).catch(() => {}) : Promise.resolve(renderer.compile(scene, camera)))).then(() => {
+  // só compila depois que o modelo do prédio chegou (a abertura segura a tela até lá)
+  predioReady.catch((e) => console.error('modelo do prédio', e)).then(() => asTarget(composer.renderTarget1, () => (parallel ? renderer.compileAsync(scene, camera).catch(() => {}) : Promise.resolve(renderer.compile(scene, camera))))).then(() => {
     // envia já todas as texturas para a GPU (ainda atrás da abertura): o que só entra no quadro no
     // meio da descida da câmera não causa mais um envio de textura justamente durante o movimento
     const seen = new Set();
