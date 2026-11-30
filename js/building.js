@@ -41,12 +41,15 @@ const HOME_Y = 7.4;
    (caixa x0,x1,z0,z1), o ponto da fachada que a câmera mira (at), de que lado a câmera chega (az),
    e qual planta 3D é revelada no estúdio. Id da unidade = andar + final (ex.: 201).
    Posições aproximadas a partir das vistas oficiais: confirme com a incorporadora e ajuste aqui. */
+// posição de cada unidade no pavimento tipo (projeto arquitetônico, AP 01 a AP 05), já no
+// referencial da maquete: x = lateral (- esquerda, + direita, olhando da rua), z = profundidade
+// (+14,35 = fachada da rua, -15,35 = fundos). box = área principal; boxes = áreas extras (o AP 01 é em L)
 export const SLOTS = [
-  { fin: '01', plan: 't01', box: [-5.05, 0, 6.75, 10.1], at: [-2.5, 10.05], az: -0.42 },
-  { fin: '02', plan: 't02', box: [0, 5.05, 6.75, 10.1], at: [2.5, 10.05], az: 0.42 },
-  { fin: '03', plan: 't03', box: [-4.2, 0.15, -6.2, 6.75], at: [-4.15, 0.3], az: -Math.PI / 2 + 0.34 },
-  { fin: '05', plan: 't05', box: [0.15, 4.5, -6.2, 6.75], at: [4.45, 0.3], az: Math.PI / 2 - 0.34 },
-  { fin: '04', plan: 't04', box: [-5.05, 5.05, -11.1, -6.2], at: [0, -11.05], az: Math.PI - 0.34 },
+  { fin: '01', plan: 't01', box: [-0.35, 5.05, 7.48, 14.35], boxes: [[-5.05, -0.35, 11.65, 14.35]], at: [2.4, 14.35], az: 0.42 },
+  { fin: '02', plan: 't02', box: [-5.05, -0.35, -0.65, 11.65], at: [-5.05, 5.5], az: -Math.PI / 2 + 0.34 },
+  { fin: '03', plan: 't03', box: [-5.05, 0.25, -15.35, -5.1], at: [-5.05, -10.2], az: -Math.PI / 2 - 0.34 },
+  { fin: '05', plan: 't05', box: [0.25, 5.05, -15.35, -4.6], at: [5.05, -10], az: Math.PI / 2 + 0.34 },
+  { fin: '04', plan: 't04', box: [0.25, 5.05, -4.45, 7.48], at: [5.05, 1.5], az: Math.PI / 2 - 0.34 },
 ];
 const SLAB = { 1: 3, 2: 6, 3: 9 };
 const slotOf = (id) => SLOTS.find((s) => s.fin === id.slice(1));
@@ -497,8 +500,8 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     m.add(e); m.visible = false; scene.add(m);
     return m;
   };
-  const hits = [hitBox('T', 'T', -5.05, 5.05, 0, 3, -11.1, 10.1)];
-  for (const f of [1, 2, 3]) for (const sl of SLOTS) { const [x0, x1, z0, z1] = sl.box; hits.push(hitBox(`${f}${sl.fin}`, String(f), x0, x1, SLAB[f], SLAB[f] + 3, z0, z1)); }
+  const hits = [hitBox('T', 'T', -5.05, 5.05, 0, 3, -15.4, 14.4)];
+  for (const f of [1, 2, 3]) for (const sl of SLOTS) for (const [x0, x1, z0, z1] of [sl.box, ...(sl.boxes || [])]) hits.push(hitBox(`${f}${sl.fin}`, String(f), x0, x1, SLAB[f], SLAB[f] + 3, z0, z1));
 
   // relevo e variação de rugosidade nos acabamentos, antes de unir as peças por material
   enhanceMaterials(scene, { normalScale: 0.6, anisotropy: renderer.capabilities.getMaxAnisotropy() });
@@ -848,7 +851,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   // ponto da fachada onde o cartão do hover se ancora (coordenadas da tela)
   const av = new THREE.Vector3();
   function anchorOf(k) {
-    if (k === 'T') av.set(0, 1.6, 10.1); else { const sl = slotOf(k); av.set(sl.at[0], SLAB[k[0]] + 1.5, sl.at[1]); }
+    if (k === 'T') av.set(0, 1.6, 14.4); else { const sl = slotOf(k); av.set(sl.at[0], SLAB[k[0]] + 1.5, sl.at[1]); }
     av.project(camera);
     return { x: (av.x + 1) / 2 * W, y: (1 - av.y) / 2 * H };
   }

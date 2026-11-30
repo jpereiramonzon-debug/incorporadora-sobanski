@@ -92,7 +92,12 @@ const MODELS = {
     tagline: 'Planta otimizada, com área de serviço integrada na cozinha.',
     specs: [['30,85 m²', 'área total'], ['43,50 m²', 'área equivalente'], ['1', 'quarto'], ['1', 'banheiro'], ['Otimizada', 'planta']],
     features: ['Área de serviço integrada na cozinha', 'Planta otimizada', '1 banheiro'],
-    media: [['assets/planta-tipo04.webp', 'Planta', 'Planta oficial do Apartamento Tipo 04']],
+    media: [
+      ['assets/planta-tipo04.webp', 'Planta', 'Planta oficial do Apartamento Tipo 04'],
+      ['assets/tipo04-cozinha-sala.webp', 'Cozinha e sala', 'Cozinha planejada integrada à sala de estar, com revestimento verde e sofá terracota'],
+      ['assets/tipo04-cozinha.webp', 'Cozinha', 'Cozinha linear com bancada em granito, forno e lavadora integrados'],
+      ['assets/tipo04-quarto.webp', 'Quarto', 'Quarto com armário branco, painel de mármore e iluminação embutida'],
+    ],
   },
 };
 
@@ -106,13 +111,13 @@ const floorOf = (k) => FLOORS.find((f) => f.k === k);
 
 /* ---------- Unidades de cada andar (final do apartamento) ----------
    Mesma ordem e posição dos "slots" da fachada em building.js. Apto = andar + final (ex.: 201).
-   Numeração e posições ilustrativas: confirme com a incorporadora e ajuste aqui. */
+   Posições conforme a planta do pavimento tipo do projeto arquitetônico (AP 01 a AP 05). */
 const UNIT_SLOTS = [
-  { fin: '01', model: 't01', tipo: 'Tipo 01', pos: 'Frente, à esquerda' },
-  { fin: '02', model: 't02', tipo: 'Tipo 02', pos: 'Frente, à direita' },
-  { fin: '03', model: 't03', tipo: 'Tipo 03', pos: 'Lateral esquerda' },
-  { fin: '05', model: 't03', tipo: 'Tipo 05', pos: 'Lateral direita' },
-  { fin: '04', model: 't04', tipo: 'Tipo 04', pos: 'Fundos' },
+  { fin: '01', model: 't01', tipo: 'Tipo 01', pos: 'Frente, na esquina' },
+  { fin: '02', model: 't02', tipo: 'Tipo 02', pos: 'Lateral esquerda, junto à frente' },
+  { fin: '03', model: 't03', tipo: 'Tipo 03', pos: 'Fundos, à esquerda' },
+  { fin: '05', model: 't03', tipo: 'Tipo 05', pos: 'Fundos, à direita' },
+  { fin: '04', model: 't04', tipo: 'Tipo 04', pos: 'Lateral direita, no meio' },
 ];
 const unitInfo = (id) => {
   const sl = UNIT_SLOTS.find((u) => u.fin === id.slice(1)), m = MODELS[sl.model];
