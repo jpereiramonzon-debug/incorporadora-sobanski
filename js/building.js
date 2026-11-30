@@ -259,12 +259,12 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   // o chão em volta do lote; o lote, a rua, o muro e o prédio vêm do modelo
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), M(0x1d2618, { roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.03; ground.receiveShadow = true; scene.add(ground);
-  const dark = M(0x5e5852, { bumpMap: noise, bumpScale: 1.2 });
-  const light = M(0xcfc6b9, { bumpMap: noise, bumpScale: 1.0 });
-  const corn = M(0x4f4a45, { roughness: 0.85 });
+  const dark = M(0x76716b, { bumpMap: noise, bumpScale: 1.2 });
+  const light = M(0xdcd5cb, { bumpMap: noise, bumpScale: 1.0 });
+  const corn = M(0x5d5852, { roughness: 0.85 });
   const glassM = new THREE.MeshPhysicalMaterial({ color: 0x1b2026, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.32, envMapIntensity: 1.4, depthWrite: false });
   const roomGlow = M(0xf4e7d4, { emissive: 0xffcf96, emissiveIntensity: 0.42, roughness: 0.9 }); // interiores acesos: cortinas e paredes vistas pelas janelas
-  const blockGlow = M(0xf3f6f3, { emissive: 0xfff0d8, emissiveIntensity: 0.9, roughness: 0.3 });
+  const blockGlow = M(0xe9ece6, { emissive: 0xffe6c2, emissiveIntensity: 0.55, roughness: 0.3 });
   // acabamentos do entardecer das imagens oficiais, aplicados pelo nome do material do SketchUp
   const LOOK = {
     Color_M02: dark, __Color_M01_1: light, Color_M01: light, Color_M08: corn, __Color_009_5: corn,
@@ -286,11 +286,12 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
 
   // vegetação
   const rt = rng(3);
-  const trees = [[-13.5, 7, 1.15], [13.5, 7.5, 1.05], [-15, -4, 1.2], [-16.5, -14, 1.3], [15.5, -4, 1.2], [16, -15, 1.05], [-7, -23, 1.3], [6, -24, 1.15], [0, -29, 1.4], [-24, 9, 1], [24, 8, 1.1], [-28, -22, 1.5], [29, -24, 1.4]];
+  // árvores fora do lote do projeto (o lote, o muro e a palmeira da frente vêm do modelo)
+  const trees = [[-19.5, 9, 1.15], [-21, -3, 1.2], [-19, -14, 1.3], [24, 10, 1.05], [25.5, -2, 1.2], [24, -13, 1.05], [-9, -24, 1.3], [5, -25, 1.15], [16, -24, 1.2], [0, -31, 1.4], [-30, 14, 1], [32, 16, 1.1], [-30, -24, 1.5], [31, -26, 1.4]];
   const BLOBS = 170;
   const leafTex = leafCardTex();
   const leafMat = new THREE.MeshStandardMaterial({ map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.82, envMapIntensity: 0.35, userData: { flat: true } });
-  const leaves = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.7, 1.7), leafMat, trees.length * BLOBS + 60);
+  const leaves = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.7, 1.7), leafMat, trees.length * BLOBS);
   leaves.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leafTex, alphaTest: 0.5 }); // sombra recortada pelas folhas
   const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.11, 0.24, 1, 8), M(0x2c211a), trees.length);
   const o = new THREE.Object3D(); const col = new THREE.Color(); let n = 0;
@@ -306,7 +307,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
       leaves.setColorAt(n++, col.setHSL(0.2 + rt() * 0.06, 0.16 + rt() * 0.1, 0.16 + rt() * 0.1 + (v > 0.3 ? 0.06 : 0))); // copa: mais clara no topo, onde o céu ilumina
     }
   });
-  for (let i = 0; i < 60; i++) { // canteiro junto ao muro
+  for (let i = 0; i < 0; i++) { // canteiro: agora vem do modelo do projeto
     const x = -3.85 + (i / 59) * 5.1, k = 0.24 + rt() * 0.16;
     o.position.set(x, 0.55 + rt() * 0.1, 12.66 + rt() * 0.14); o.scale.set(k, k, k); o.rotation.set(rt() * 3, rt() * 3, 0); o.updateMatrix();
     leaves.setMatrixAt(n, o.matrix);
