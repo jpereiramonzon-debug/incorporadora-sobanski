@@ -129,9 +129,10 @@ async function calibrate() {
 // qualquer parede a meio metro tomava a tela inteira, parecendo que o passeio tinha travado)
 function updateFov() {
   const a = camera.aspect, base = shot?.fov ?? 56;
-  const minH = THREE.MathUtils.degToRad(46);
+  // lente próxima da visão humana: grande-angular demais encolhe o cômodo e afasta os móveis
+  const minH = THREE.MathUtils.degToRad(42);
   const vForH = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(minH / 2) / a));
-  camera.fov = a < 1 ? Math.min(88, Math.max(base + 12, vForH)) : base;
+  camera.fov = a < 1 ? Math.min(74, Math.max(base + 8, vForH)) : base;
   camera.updateProjectionMatrix();
 }
 const resize = () => {
@@ -175,7 +176,7 @@ function disposeGroup(g) {
 // no porcelanato, madeira reflete a parede) e uma luz rebatida suave, como iluminação global barata
 function captureRoomEnv() {
   scene.environment = null;
-  const eye = 1.45;
+  const eye = 1.6;
   group.position.y -= eye; group.updateMatrixWorld(true); // o mapa é tirado a partir da altura dos olhos
   const was = ring.visible; ring.visible = false;
   const rt = pmrem.fromScene(scene, 0.03, 0.05, 40);
@@ -557,7 +558,7 @@ function tick(now) {
       const st = Math.min(d, Math.min(1.8, 0.6 + d * 2) * dt);
       if (d < 0.04 || !moveTo(pos.x + (dx / d) * st, pos.z + (dz / d) * st)) walkTo = null;
     }
-    pos.y += (clamp(pos.y, 1.25, 1.65) - pos.y) * Math.min(1, dt * 2);
+    pos.y += (clamp(pos.y, 1.55, 1.65) - pos.y) * Math.min(1, dt * 2); // olhos de um adulto (~1,60 m)
   }
   const same = !dirty && pos.equals(last.p) && yaw === last.yaw && pitch === last.pitch && ring.position.equals(last.ring) && ring.visible === last.rv;
   if (same) return; // parado: o último quadro já está na qualidade final (não há refino ao parar)

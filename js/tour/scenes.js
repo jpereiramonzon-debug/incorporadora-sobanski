@@ -8,7 +8,7 @@ import {
   sofa, boucleChair, roundTable, chandelierGlobes, pendant, sconce, tv, rack, ac, plant, rug,
   slats, lattice, nightstand, bed, headboard, wardrobe, openWardrobe,
   kitchenRun, fridge, ovenTower, washer, barStool, shellChair, brickWall, frameArt, teddy, vase, basket,
-  ground, wallBlock, ivyWall, wallLamp, bench, bamboo,
+  ground, wallBlock, ivyWall, wallLamp, bench, bamboo, refit, fitPoint,
 } from './kit.js';
 
 const porcelainFloor = (w, d, base = '#e3dfd8') => M(0xffffff, { map: rep(TX.porcelain(base), w / 1.8, d / 1.8), roughness: 0.22, metalness: 0.02 });
@@ -800,3 +800,47 @@ export const SHOTS = [
   { id: 'kids-a', env: 'kids', photo: 'assets/social-kids-a.webp', title: 'Área kids', sub: 'Cavalinho e gira-gira', pos: [-0.5, 1.3, 2.4], look: [0.6, 0.6, -3.5] },
   { id: 'kids-b', env: 'kids', photo: 'assets/social-kids-b.webp', title: 'Área kids, jardim', sub: 'Jardim vertical e piso intertravado', pos: [-0.9, 1.5, 3.6], look: [0.9, 0.9, -3.6] },
 ];
+
+/* ---------------- medidas reais das plantas oficiais ----------------
+   Os cômodos foram montados a partir das fotos; aqui cada um recebe a largura e a profundidade da
+   planta oficial do apartamento (js/plan3d-data.js, medidas em metros), com os móveis no tamanho
+   real. A câmera fica na altura dos olhos de um adulto (1,60 m). */
+const REAL = {
+  't01-estar': [[4.0, 4.6], [5.27, 3.51]], // parede das janelas é a comprida (planta e foto)
+  't01-quarto1': [[2.9, 3.0], [3.78, 2.83]], // parede da cama é a comprida
+  't01-quarto2': [[3.0, 3.6], [2.55, 3.88]],
+  't02-estar': [[4.2, 4.6], [3.78, 5.29]],
+  't02-quarto1': [[2.6, 3.2], [2.93, 3.78]],
+  't03-estar': [[4.3, 6.1], [4.31, 5.37]],
+  't03-quarto1': [[3.0, 3.6], [2.93, 3.85]],
+  't03-quarto2': [[2.8, 3.4], [2.6, 4.4]],
+};
+const EYE = 1.6;
+// [x, z, raio, dx, dz] em medidas antigas, aplicado antes do ajuste
+const NUDGE = { 't01-estar': [[0.2, 0.55, 0.15, 0.62, 0.25]] };
+// pontos de vista refeitos para o cômodo real (como o fotógrafo, do canto oposto)
+const VIEW = { 't01-sala': { pos: [2.35, 1.6, 1.5], look: [-1.7, 1.25, -1.55] } };
+for (const [id, [[w0, d0], [w1, d1]]] of Object.entries(REAL)) {
+  const e = ENVS[id], build = e.build, nudge = NUDGE[id] || [];
+  e.build = (g) => {
+    build(g);
+    // ajustes finos: peças que, no cômodo real, ficam junto de outra (ex.: aparador atrás do sofá)
+    for (const c of g.children) for (const [x, z, r, dx, dz] of nudge) if (Math.hypot(c.position.x - x, c.position.z - z) < r) { c.position.x += dx; c.position.z += dz; }
+    refit(g, [w0, d0], [w1, d1]);
+  };
+  const [x0, x1, z0, z1] = e.bounds;
+  e.bounds = [x0 * w1 / w0, x1 * w1 / w0, z0 * d1 / d0, z1 * d1 / d0];
+  e.pois = e.pois.map((p) => ({ ...p, p: [fitPoint(p.p[0], w0, w1, 0.4), p.p[1], fitPoint(p.p[2], d0, d1, 0.4)] }));
+  for (const s of SHOTS.filter((s) => s.env === id)) {
+    s.pos = [fitPoint(s.pos[0], w0, w1), s.pos[1], fitPoint(s.pos[2], d0, d1)];
+    s.look = [fitPoint(s.look[0], w0, w1, 0.4), s.look[1], fitPoint(s.look[2], d0, d1, 0.4)];
+    // cômodo menor: a câmera recua (na direção oposta ao olhar) até perto da parede, como um
+    // fotógrafo de interiores, em vez de ficar colada nos móveis
+    const dx = s.pos[0] - s.look[0], dz = s.pos[2] - s.look[2], L = Math.hypot(dx, dz) || 1, mx = w1 / 2 - 0.18, mz = d1 / 2 - 0.18;
+    let t = 0; while (t < 3 && Math.abs(s.pos[0] + dx / L * (t + 0.05)) < mx && Math.abs(s.pos[2] + dz / L * (t + 0.05)) < mz) t += 0.05;
+    s.pos = [s.pos[0] + dx / L * t, s.pos[1], s.pos[2] + dz / L * t];
+  }
+}
+for (const s of SHOTS) if (VIEW[s.id]) Object.assign(s, VIEW[s.id]);
+// olhos a 1,60 m em todos os pontos de vista (o olhar sobe junto, sem mudar o enquadramento)
+for (const s of SHOTS) { const dy = EYE - s.pos[1]; s.pos = [s.pos[0], EYE, s.pos[2]]; s.look = [s.look[0], s.look[1] + dy * 0.5, s.look[2]]; }

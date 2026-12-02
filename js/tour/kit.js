@@ -413,9 +413,48 @@ export function boxes(p, m, list, o = {}) {
   return im;
 }
 
+/* ---------------- medidas reais ---------------- */
+// Ajusta um cômodo montado com medidas aproximadas (w0 x d0) às medidas da planta oficial (w1 x d1):
+// as paredes vão para o lugar certo e cada móvel mantém o tamanho real. O que está encostado numa
+// parede acompanha essa parede (mesma distância dela); o que está solto no meio é reposicionado na
+// proporção do cômodo.
+const fitAxis = (min, max, s0, s1) => {
+  const h0 = s0 / 2, h1 = s1 / 2, lo = min + h0 < 0.12, hi = h0 - max < 0.12;
+  if (lo && hi) return 0;
+  if (lo) return h0 - h1;
+  if (hi) return h1 - h0;
+  // solto: acompanha a parede mais próxima (mantém o espaço entre ele e o que está encostado nela);
+  // só o que está bem no meio do cômodo vai para o meio novo
+  const c = (min + max) / 2;
+  if (Math.abs(c) < s0 * 0.12) return c * (s1 / s0) - c;
+  return Math.sign(c) * (h1 - h0);
+};
+export const fitPoint = (v, s0, s1, m = 0.3) => (v < -s0 / 2 + m ? v - (s0 - s1) / 2 : v > s0 / 2 - m ? v + (s1 - s0) / 2 : v * (s1 / s0));
+export function refit(g, [w0, d0], [w1, d1]) {
+  const args = g.userData.shellArgs;
+  for (const c of g.children.filter((c) => c.userData.shell)) g.remove(c);
+  g.updateMatrixWorld(true);
+  const bb = new THREE.Box3();
+  for (const c of [...g.children]) {
+    bb.setFromObject(c);
+    if (bb.isEmpty()) bb.setFromCenterAndSize(c.position, new THREE.Vector3());
+    c.position.x += fitAxis(bb.min.x, bb.max.x, w0, w1);
+    c.position.z += fitAxis(bb.min.z, bb.max.z, d0, d1);
+  }
+  if (args) shell(g, { ...args, w: w1, d: d1 });
+}
+
 /* ---------------- ambiente: casca do cômodo ---------------- */
 // cômodo centrado na origem: x em [-w/2, w/2], z em [-d/2, d/2]; parede norte em z = -d/2
-export function shell(p, { w, d, h = 2.65, floor, walls, ceil = paint(0xf7f5f1), baseboard = 0xf2efe9 }) {
+export function shell(p, args) {
+  // as peças da casca ficam marcadas: refit() as refaz com as medidas reais da planta
+  const n0 = p.children.length;
+  p.userData.shellArgs = args;
+  const f = shellParts(p, args);
+  for (const c of p.children.slice(n0)) c.userData.shell = true;
+  return f;
+}
+function shellParts(p, { w, d, h = 2.65, floor, walls, ceil = paint(0xf7f5f1), baseboard = 0xf2efe9 }) {
   const W = 'n' in walls ? walls : { n: walls, s: walls, e: walls, w: walls };
   const f = plane(p, floor, w, d, 0, 0, 0, { rx: -Math.PI / 2 });
   f.userData.floor = true;
