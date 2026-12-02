@@ -147,6 +147,13 @@ const coneTex = () => tex(64, 128, (g, w, h) => {
   g.fillStyle = hz; g.fillRect(0, 0, w, h);
 });
 
+// luz do LED lavando a parede logo abaixo da faixa (forte no alto, some em ~1 m)
+const washTex = () => tex(16, 128, (g, w, h) => {
+  const v = g.createLinearGradient(0, 0, 0, h);
+  v.addColorStop(0, 'rgba(255,206,150,.85)'); v.addColorStop(0.25, 'rgba(255,196,140,.35)'); v.addColorStop(1, 'rgba(255,190,130,0)');
+  g.fillStyle = v; g.fillRect(0, 0, w, h);
+});
+
 const glowTex = () => tex(256, 256, (g, w) => {
   const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
   r.addColorStop(0, 'rgba(255,214,170,1)'); r.addColorStop(0.25, 'rgba(255,170,120,.45)'); r.addColorStop(1, 'rgba(255,150,110,0)');
@@ -270,16 +277,67 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     Color_M02: dark, __Color_M01_1: light, Color_M01: light, Color_M08: corn, __Color_009_5: corn,
     Color_E05: roomGlow, bloco_de_vidro_2: blockGlow,
   };
+  // corrimão, travessa de baixo e montantes reais em cada painel de guarda-corpo: o ferro ganha
+  // volume e continua legível quando o prédio gira e o painel fica de lado
+  function railBars(root) {
+    const bars = [], v = new THREE.Vector3();
+    root.updateMatrixWorld(true);
+    root.traverse((o) => {
+      if (!o.isMesh || o.material.name !== 'guarda-corpo') return;
+      const pos = o.geometry.attributes.position, idx = o.geometry.index;
+      // cada painel é um retângulo isolado: agrupa os triângulos por vértices em comum
+      const parent = new Int32Array(pos.count).map((_, i) => i);
+      const find = (a) => { while (parent[a] !== a) a = parent[a] = parent[parent[a]]; return a; };
+      const key = (i) => `${pos.getX(i).toFixed(3)},${pos.getY(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`;
+      const same = new Map(); for (let i = 0; i < pos.count; i++) { const k = key(i); if (same.has(k)) parent[find(i)] = find(same.get(k)); else same.set(k, i); }
+      const n = idx ? idx.count : pos.count;
+      for (let t = 0; t < n; t += 3) { const a = idx ? idx.getX(t) : t; for (let j = 1; j < 3; j++) parent[find(idx ? idx.getX(t + j) : t + j)] = find(a); }
+      const boxes = new Map();
+      for (let i = 0; i < pos.count; i++) { const r = find(i); if (!boxes.has(r)) boxes.set(r, new THREE.Box3()); boxes.get(r).expandByPoint(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld)); }
+      for (const b of boxes.values()) bars.push(b);
+    });
+    const ironM = new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: 0.42, metalness: 0.6 });
+    const geo = new THREE.BoxGeometry(1, 1, 1), list = [];
+    for (const b of bars) {
+      const s = b.getSize(v.set(0, 0, 0)).clone(), c = b.getCenter(new THREE.Vector3()), alongX = s.x >= s.z, w = alongX ? s.x : s.z;
+      const put = (dw, h, dy, off = 0) => list.push([alongX ? c.x + off : c.x, c.y + dy, alongX ? c.z : c.z + off, alongX ? dw : 0.045, h, alongX ? 0.045 : dw]);
+      put(w + 0.04, 0.05, s.y / 2 - 0.025); // corrimão
+      put(w, 0.03, -s.y / 2 + 0.06); // travessa de baixo
+      for (const k of [-1, 1]) put(0.04, s.y, 0, k * (w / 2 - 0.02)); // montantes nas pontas
+    }
+    const im = new THREE.InstancedMesh(geo, ironM, list.length), o = new THREE.Object3D();
+    list.forEach(([x, y, z, sx, sy, sz], i) => { o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+    im.castShadow = true; im.receiveShadow = true; scene.add(im);
+  }
+
+  // faixas de LED das imagens oficiais: sob as lajes da coluna de varandas da frente, dobrando a
+  // quina esquerda até a coluna de tijolo de vidro, com a luz lavando a parede lateral
+  function ledStrips() {
+    const wash = new THREE.MeshBasicMaterial({ map: washTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+    for (const y of [2.94, 5.94, 8.94, 11.9]) {
+      box(4.46, 0.045, 0.05, led, -2.87, y, 14.42, false); // frente (varandas)
+      box(0.05, 0.045, 4.44, led, -5.1, y, 12.2, false); // lateral até o tijolo de vidro
+      const wl = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.15), wash); wl.rotation.y = -Math.PI / 2; wl.position.set(-5.11, y - 0.6, 12.2); scene.add(wl);
+    }
+  }
+
   const predioReady = loadPredio('assets/predio.glb', {
     onMaterial(m) {
       if (LOOK[m.name]) return LOOK[m.name];
       if (/vidro|glass/i.test(m.name) && m.name !== 'bloco_de_vidro_2') return glassM;
-      if (m.name === 'guarda-corpo') { m.side = THREE.DoubleSide; m.metalness = 0.55; m.roughness = 0.4; return m; }
+      if (m.name === 'guarda-corpo') { // painel com a imagem do ferro trabalhado: recorte suave (alpha-to-coverage + MSAA), sem cintilar ao girar
+        m.side = THREE.DoubleSide; m.metalness = 0.55; m.roughness = 0.4;
+        m.alphaTest = 0.5; m.alphaToCoverage = true; m.transparent = false;
+        if (m.map) { m.map.anisotropy = renderer.capabilities.getMaxAnisotropy(); m.map.minFilter = THREE.LinearMipmapLinearFilter; m.map.needsUpdate = true; }
+        m.userData.noShadow = false; return m;
+      }
       return m;
     },
   }).then((g) => {
     scene.add(g);
     enhanceMaterials(g, { normalScale: 0.6, anisotropy: renderer.capabilities.getMaxAnisotropy() });
+    railBars(g);
+    ledStrips();
     renderer.shadowMap.needsUpdate = true; dirty = true;
     return g;
   });
