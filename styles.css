@@ -804,3 +804,85 @@ html.no-scroll,html.no-scroll body{overflow:hidden;overscroll-behavior:none}
   .floors span{position:absolute;right:calc(100% + 16px);top:50%;margin-top:-.6em;white-space:nowrap;pointer-events:none}
 }
 .floors b{border:0!important;box-shadow:none}
+
+/* ---------- andamento da obra ---------- */
+.obra-head{margin-bottom:clamp(22px,3vw,36px)}
+.obra-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(24px,4vw,60px);align-items:center}
+@media (max-width:860px){.obra-grid{grid-template-columns:1fr}}
+.obra-addr{display:flex;gap:10px;align-items:center;font:500 .95rem var(--sans);letter-spacing:.03em;color:var(--text);margin:0 0 22px}
+.obra-addr svg{width:20px;height:20px;flex:none;color:var(--gold-deep)}
+.obra-stages{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:16px 28px}
+.obra-stages li{display:grid;grid-template-columns:1fr auto;gap:7px;font:400 .76rem var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--text)}
+.obra-stages li b{font-weight:500;color:var(--gold-deep);letter-spacing:.04em}
+.obra-stages li i{grid-column:1/-1;height:6px;border-radius:6px;background:rgba(43,39,34,.1);position:relative;overflow:hidden}
+.obra-stages li i::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,var(--gold-deep),var(--gold));transform-origin:left;transform:scaleX(0);transition:transform 1.6s cubic-bezier(.22,1,.36,1)}
+.obra-stages.go li i::after{transform:scaleX(var(--p))}
+.obra-stages li.total{grid-column:1/-1;font-size:.86rem;margin-bottom:6px}
+.obra-stages li.total i{height:10px}
+@media (max-width:520px){.obra-stages{grid-template-columns:1fr}}
+.obra-prazo{margin:28px 0 0;padding:16px 20px;border:1px solid rgba(143,111,47,.35);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;font:400 .78rem var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--text)}
+.obra-prazo b{font:500 1.35rem var(--serif);letter-spacing:.06em;color:var(--gold-deep)}
+.obra-upd{display:block;margin-top:8px;color:var(--muted)}
+.obra-img{margin:0;border-radius:14px;overflow:hidden;box-shadow:0 30px 60px rgba(30,24,16,.18)}
+.obra-img img{width:100%;height:auto;display:block}
+/* ---------- mapa e escritório ---------- */
+.map{margin:0;border-radius:14px;overflow:hidden;background:var(--paper);box-shadow:0 24px 50px rgba(30,24,16,.14)}
+.map iframe{display:block;width:100%;aspect-ratio:4/3;border:0;filter:grayscale(.3) sepia(.1)}
+.map figcaption{padding:10px 14px;font:400 .78rem var(--sans);color:var(--muted)}
+.local .office{margin-top:clamp(24px,4vw,44px)}
+.office small{display:block;font:500 .68rem var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-bottom:4px}
+
+/* ---------- plantas dos apartamentos (no lugar da galeria de ambientes) ---------- */
+.plans-x .g-slide{width:min(34vw,62vh)}
+.plans-x .g-media{all:unset;box-sizing:border-box;display:grid;place-items:center;width:100%;aspect-ratio:4/5;padding:clamp(14px,2vw,26px);border-radius:8px;background:var(--paper);cursor:pointer;overflow:hidden}
+.plans-x .g-media img{width:100%;height:100%;margin:0;object-fit:contain}
+.plans-x .g-media:hover img{scale:1.03}
+.plans-x .g-media:focus-visible{outline:2px solid var(--gold-soft);outline-offset:4px}
+.plans-x .g-cap{flex-wrap:wrap}
+.plans-x .g-cap p{margin:0;flex-basis:100%;color:#a9a396}
+.pc-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.pc-btn{all:unset;box-sizing:border-box;cursor:pointer;font:500 .72rem var(--sans);letter-spacing:.14em;text-transform:uppercase;padding:11px 16px;border-radius:999px;border:1px solid rgba(201,164,92,.55);color:var(--gold-soft);transition:background .25s,color .25s,border-color .25s}
+.pc-btn:hover,.pc-btn:focus-visible{background:var(--gold);color:#17130a;border-color:var(--gold)}
+.pc-btn.off{opacity:.45;cursor:default;pointer-events:none}
+@media (max-width:860px){.plans-x .g-slide{width:100%}}
+/* galeria de imagens do apartamento */
+.gbox{position:fixed;inset:0;z-index:60;background:rgba(10,11,14,.86);display:grid;place-items:center;padding:clamp(10px,3vw,36px)}
+.gbox[hidden]{display:none}
+.gbox-in{width:min(1100px,100%);max-height:100%;overflow:auto;background:var(--ink);color:#e9e4da;border-radius:12px;padding:clamp(16px,2.6vw,30px);display:grid;gap:14px}
+.gbox-in header{display:grid;grid-template-columns:1fr auto;align-items:end}
+.gbox-in header .eyebrow{grid-column:1;margin:0}
+.gbox-in h3{grid-column:1;margin:0;font:500 clamp(1.1rem,2.2vw,1.6rem) var(--serif);letter-spacing:.04em}
+.gbox-x{grid-column:2;grid-row:1/3;all:unset;cursor:pointer;font-size:2rem;line-height:1;color:#e9e4da;padding:4px 10px}
+.gbox-fig{position:relative;margin:0;background:#0b0c0f;border-radius:8px;overflow:hidden}
+.gbox-fig img{display:block;width:100%;max-height:62vh;object-fit:contain}
+.gbox-fig figcaption{position:absolute;left:12px;bottom:12px;background:rgba(14,16,20,.75);padding:6px 12px;border-radius:999px;font:400 .78rem var(--sans);letter-spacing:.06em}
+.gbox-nav{all:unset;cursor:pointer;position:absolute;top:50%;translate:0 -50%;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(14,16,20,.6);color:#fff;font-size:1.8rem}
+.gbox-nav.prev{left:10px}.gbox-nav.next{right:10px}
+.gbox-thumbs{display:flex;gap:8px;overflow-x:auto}
+.gbox-thumbs button{all:unset;cursor:pointer;flex:none;width:96px;aspect-ratio:3/2;border-radius:6px;overflow:hidden;opacity:.55;outline:1px solid transparent;transition:opacity .2s,outline-color .2s}
+.gbox-thumbs button[aria-pressed="true"]{opacity:1;outline-color:var(--gold)}
+.gbox-thumbs img{width:100%;height:100%;object-fit:cover}
+.gbox-actions{display:flex;flex-wrap:wrap;gap:12px}
+.gbox-actions [hidden]{display:none}
+body.gbox-open{overflow:hidden}
+
+/* ---------- vista da unidade: planta oficial com botões de Tour 3D por ambiente ---------- */
+.unit-plan{position:absolute;inset:0;z-index:5;background:#f3eee5;opacity:0;transition:opacity .45s ease}
+.unit-plan.on{opacity:1}
+.unit-plan.swap .up-box{opacity:0;transform:scale(.985)}
+.up-fig{position:absolute;left:var(--l,24px);right:var(--r,24px);top:var(--t,80px);bottom:var(--b,80px);margin:0;display:grid;place-items:center}
+.up-box{position:relative;transition:opacity .26s ease,transform .3s ease}
+.up-box img{display:block;width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;user-select:none}
+.up-spots{position:absolute;inset:0}
+.up-spot{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;text-decoration:none;z-index:1}
+.up-spot i{width:30px;height:30px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 6px rgba(201,164,92,.28),0 6px 16px rgba(60,44,16,.3);position:relative}
+.up-spot i::after{content:'';position:absolute;inset:9px 8px 9px 11px;background:#17130a;clip-path:polygon(0 0,100% 50%,0 100%)}
+.up-spot i::before{content:'';position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(201,164,92,.7);animation:upPulse 2.4s ease-out infinite}
+@keyframes upPulse{0%{transform:scale(.8);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+.up-spot span{position:absolute;top:calc(100% + 6px);white-space:nowrap;background:#17130a;color:#f4ede1;font:500 .66rem var(--sans);letter-spacing:.1em;text-transform:uppercase;padding:6px 10px;border-radius:999px;box-shadow:0 6px 16px rgba(0,0,0,.2);display:grid;justify-items:center;line-height:1.2;transition:background .2s}
+.up-spot span small{font-size:.56rem;letter-spacing:.16em;color:var(--gold-soft)}
+.up-spot:hover span,.up-spot:focus-visible span{background:var(--gold);color:#17130a}
+.up-spot:hover span small,.up-spot:focus-visible span small{color:#17130a}
+.up-hint{position:absolute;left:var(--l,24px);bottom:calc(var(--b,80px) - 30px);margin:0;font:500 .68rem var(--sans);letter-spacing:.18em;text-transform:uppercase;color:#8f6f2f}
+@media (max-width:860px){.up-spot i{width:24px;height:24px}.up-spot i::after{inset:7px 6px 7px 9px}.up-spot span{font-size:.58rem;padding:5px 8px}.up-hint{display:none}}
+@media (prefers-reduced-motion:reduce){.up-spot i::before{animation:none}}

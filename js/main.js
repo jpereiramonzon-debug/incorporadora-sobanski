@@ -20,7 +20,17 @@ const SOCIAL = [
   ['assets/social-kids-a.webp', 'Área kids', 'Área kids com brinquedos e gira-gira'],
   ['assets/social-kids-b.webp', 'Área kids', 'Área kids com jardim vertical'],
 ];
-const SOCIAL_AREAS = ['Salão de festas', 'Hall de entrada com elevador', 'Área pet', 'Pet banho', 'Área kids'];
+// 5 pavimentos (projeto arquitetônico): subsolo com as áreas sociais, térreo com garagem,
+// bicicletário e hall de entrada, e três andares de apartamentos
+const SUBSOLO = SOCIAL.filter(([, cap]) => !cap.startsWith('Hall'));
+const TERREO = [
+  ['assets/fachada-entardecer.webp', 'Estacionamento', 'Estacionamento coberto sob o edifício, com acesso pela rua'],
+  ['assets/social-hall-a.webp', 'Hall de entrada com elevador', 'Hall de entrada com escada e elevador'],
+  ['assets/social-hall-b.webp', 'Hall de entrada com elevador', 'Hall de entrada com portas de vidro em arco e elevador'],
+  ['assets/vista-frente.webp', 'Acesso pela rua', 'Fachada com o letreiro, o portão de pedestres e o portão da garagem'],
+];
+const SOCIAL_AREAS = ['Salão de festas', 'Área pet', 'Pet banho', 'Área kids'];
+const GROUND_AREAS = ['Estacionamento', 'Bicicletário', 'Hall de entrada com elevador'];
 
 const MODELS = {
   t01: {
@@ -106,6 +116,7 @@ const FLOORS = [
   { k: '2', name: '2º andar', models: ['t01', 't02', 't03', 't04'] },
   { k: '1', name: '1º andar', models: ['t01', 't02', 't03', 't04'] },
   { k: 'T', name: 'Térreo', models: [] },
+  { k: 'S', name: 'Subsolo', models: [] },
 ];
 const floorOf = (k) => FLOORS.find((f) => f.k === k);
 
@@ -146,20 +157,23 @@ const viewFloor = (f) => `
     </button>`;
   }).join('')}</div>`;
 
-const viewGround = (f) => `
+const groundMedia = (k) => (k === 'S' ? SUBSOLO : TERREO);
+const viewGround = (f) => {
+  const S = f.k === 'S', list = groundMedia(f.k);
+  return `
   <p class="eyebrow">${f.name}</p>
-  <h2>Áreas sociais</h2>
-  <p class="lead">Espaços para receber, brincar e cuidar de quem você ama.</p>
+  <h2>${S ? 'Áreas sociais' : 'Garagem e hall de entrada'}</h2>
+  <p class="lead">${S ? 'Salão de festas, área kids e área pet: espaços para receber, brincar e cuidar de quem você ama.' : 'Estacionamento, bicicletário e o hall de entrada com elevador.'}</p>
   <figure class="media cover" id="media"></figure>
-  <div class="thumbs" role="group" aria-label="Fotos das áreas sociais">${SOCIAL.map(([src, cap], i) =>
+  <div class="thumbs" role="group" aria-label="Fotos do ${f.name.toLowerCase()}">${list.map(([src, cap], i) =>
     `<button type="button" data-i="${i}" aria-label="${cap}" aria-pressed="${i === 0}"><img src="${thumb(src)}" alt="" loading="lazy"></button>`).join('')}</div>
-  <h3>Áreas do edifício</h3>
-  <div class="areas">${SOCIAL_AREAS.map((a) => `<button type="button" data-area="${a}">${a}</button>`).join('')}</div>
+  <h3>Neste pavimento</h3>
+  <div class="areas">${(S ? SOCIAL_AREAS : GROUND_AREAS).map((a) => `<button type="button" data-area="${a}">${a}</button>`).join('')}</div>
   <h3>No edifício</h3>${chips(BUILDING_FEATURES)}
-  <p class="muted">No térreo também ficam o acesso e as vagas de garagem.</p>
-  <div class="actions"><button type="button" class="btn" data-cta>Quero conhecer as áreas sociais</button>
-    <a class="btn btn-ghost" href="tour.html#salao-a">Visitar em 3D</a></div>
+  <div class="actions"><button type="button" class="btn" data-cta>${S ? 'Quero conhecer as áreas sociais' : 'Quero conhecer o edifício'}</button>
+    <a class="btn btn-ghost" href="tour.html#${S ? 'salao-a' : 'hall-a'}">Visitar em 3D</a></div>
   <small class="muted">Imagens ilustrativas.</small>`;
+};
 
 const viewModel = (f, m) => `
   <p class="eyebrow">${f.name}</p>
@@ -184,7 +198,7 @@ const showMedia = async (i) => {
   plan3d?.dispose(); plan3d = null;
   if (!fig) return;
   fig.parentElement.querySelectorAll('.thumbs button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.i === String(i)));
-  const media = state.model ? MODELS[state.model].media : SOCIAL;
+  const media = state.model ? MODELS[state.model].media : groundMedia(state.floor);
   const image = ([src, cap, alt]) => { fig.className = state.model ? 'media' : 'media cover'; fig.innerHTML = `<img src="${best(src)}" alt="${alt}" decoding="async"><figcaption>${cap}</figcaption>`; };
   if (!String(i).startsWith('3d')) return image(media[+i]);
   const id = state.model, planId = String(i).split(':')[1] || id;
@@ -229,12 +243,12 @@ body.addEventListener('click', (e) => {
   if (model) { state.model = model.dataset.model; render(); }
   else if (thumb) showMedia(thumb.dataset.i);
   else if (e.target.closest('[data-area]')) {
-    const i = SOCIAL.findIndex(([, cap]) => cap.toLowerCase() === e.target.closest('[data-area]').dataset.area.toLowerCase());
+    const i = groundMedia(state.floor).findIndex(([, cap]) => cap.toLowerCase() === e.target.closest('[data-area]').dataset.area.toLowerCase());
     if (i >= 0) showMedia(i);
   } else if (e.target.closest('[data-cta]')) {
     // abre o atendimento já com o apartamento e o andar escolhidos
     const f = floorOf(state.floor);
-    window.SobanskiChat?.open({ interest: state.model || (state.floor === 'T' ? 'social' : 'all'), where: state.model && f ? f.name : '' });
+    window.SobanskiChat?.open({ interest: state.model || 'all', where: state.model && f ? f.name : '' });
   }
 });
 back.addEventListener('click', () => { state.model = null; render(); });
@@ -248,9 +262,10 @@ const root = document.documentElement;
 const lockScroll = (on) => { root.classList.toggle('no-scroll', on); if (on) window.__lenis?.stop(); else window.__lenis?.start(); };
 
 const tipHTML = (k) => {
-  if (k === 'T') return '<small>Térreo</small><b>Áreas sociais</b><span>Hall, salão de festas, pet e kids</span><em>Clique para ver</em>';
+  if (k === 'T') return '<small>Térreo</small><b>Garagem e hall</b><span>Estacionamento, bicicletário e hall de entrada</span><em>Clique para ver</em>';
+  if (k === 'S') return '<small>Subsolo</small><b>Áreas sociais</b><span>Salão de festas, área kids e área pet</span><em>Clique para ver</em>';
   const u = unitInfo(k);
-  return `<small>${u.floorName} · Final ${u.fin}</small><b>Apartamento ${k}</b><span>${u.tipo} · ${u.spec['área total']}${u.bedsTxt ? ` · ${u.bedsTxt}` : ''}</span><em>Clique para ver a planta 3D</em>`;
+  return `<small>${u.floorName} · Final ${u.fin}</small><b>Apartamento ${k}</b><span>${u.tipo} · ${u.spec['área total']}${u.bedsTxt ? ` · ${u.bedsTxt}` : ''}</span><em>Clique para ver a planta</em>`;
 };
 // cartão do hover ancorado na unidade, ligado a ela por uma linha fina (como no vídeo de referência)
 let tipSize = null;
@@ -267,21 +282,17 @@ const showTip = (k, at) => {
 };
 
 function renderCard(id) {
-  const u = unitInfo(id), m = u.m, sp = u.spec, plan = m.media[0][0].replace(/\.webp$/, ''); // planta oficial completa
-  const rows = [['Andar', u.floorName], ['Quartos', u.beds], ['Banheiro', sp.banheiro], ['Vaga', sp['vaga de garagem']], ['Posição', u.pos], ['Planta', sp.planta || u.tipo]].filter(([, v]) => v);
+  const u = unitInfo(id), m = u.m, sp = u.spec;
+  const rows = [['Andar', u.floorName], ['Quartos', u.beds], ['Banheiro', sp.banheiro], ['Vaga', sp['vaga de garagem']], ['Planta', sp.planta || u.tipo]].filter(([, v]) => v);
   unitCard.innerHTML = `<div class="uc-body">
     <p class="uc-status"><i aria-hidden="true"></i>${u.floorName} de 3 · Final ${u.fin}</p>
     <h2>Apartamento ${id}</h2>
     <p class="uc-sub">${u.tipo}${u.bedsTxt ? ` · ${u.bedsTxt}` : ''} · ${sp['área total']}</p>
-    <button type="button" class="uc-plan" data-uc="plan" aria-label="Ampliar a planta oficial do ${m.name}">
-      <img src="${best(`${plan}-800.webp`)}" srcset="${bestSet(`${plan}-800.webp 800w, ${plan}.webp 2828w`)}" sizes="(max-width:860px) 92vw, 360px" width="2828" height="2000" alt="Planta oficial do ${m.name}" decoding="async">
-      <span>Planta oficial · toque para ampliar</span>
-    </button>
     <div class="uc-area"><b>${sp['área total']}</b><span>área total · ${sp['área equivalente']} de área equivalente</span></div>
     <dl class="uc-grid">${rows.map(([l, v]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join('')}</dl>
     <ul class="uc-feats">${m.features.map((t) => `<li>${t}</li>`).join('')}</ul>
     <div class="uc-actions"><button type="button" class="btn" data-uc="interest">Tenho interesse</button>${m.tour ? `<a class="btn btn-ghost" href="tour.html#${m.tour}">Tour 3D</a>` : ''}</div>
-    <small>Planta 3D ilustrativa, montada a partir da planta de divulgação. Numeração e posição das unidades ilustrativas.</small>
+    <small>Planta de divulgação e imagens ilustrativas. Mobiliário não incluso.</small>
   </div>`;
 }
 function renderSwitch(id) {
@@ -290,18 +301,48 @@ function renderSwitch(id) {
   unitSwitch.querySelector('[data-step="-1"]').disabled = id[0] === '1';
   unitSwitch.querySelector('[data-step="1"]').disabled = id[0] === '3';
 }
+// planta oficial de cada final e os ambientes que têm Tour 3D (posição em % da imagem)
+const PLAN_SPOTS = {
+  '01': ['t01', [[63, 80, 'Estar e jantar', 't01-sala'], [93, 68, 'Cozinha', 't01-cozinha'], [94, 44, 'Varanda e área de serviço', 't01-varanda'], [18, 74, 'Quarto 01', 't01-quarto-1'], [70, 32, 'Quarto 02', 't01-quarto-2']]],
+  '02': ['t02', [[55, 31, 'Sala', 't02-sala'], [55, 8, 'Cozinha', 't02-cozinha'], [15, 12, 'Sacada com churrasqueira', 't02-varanda'], [55, 90, 'Quarto 01', 't02-quarto-01'], [15, 89, 'Sacada do quarto', 't02-sacada']]],
+  '03': ['t03', [[50, 63, 'Estar e jantar', 't03-sala'], [83, 67, 'Cozinha', 't03-cozinha'], [45, 81, 'Sala de TV', 't03-tv'], [22, 30, 'Quarto 1', 't03-quarto1-a'], [65, 36, 'Quarto 2', 't03-quarto2-a']]],
+  '05': ['t05', [[25, 80, 'Estar e jantar', 't03-sala'], [50, 79, 'Cozinha', 't03-cozinha'], [27, 58, 'Sala de TV', 't03-tv'], [60, 28, 'Quarto 1', 't03-quarto1-a'], [16, 31, 'Quarto 2', 't03-quarto2-a']]],
+  '04': ['t04', []],
+};
+const unitPlan = $('unitPlan');
+// a planta cabe inteira na área livre, e os botões acompanham a imagem
+function fitPlan() {
+  const img = $('upImg'), box = $('upBox'), fig = unitPlan.querySelector('.up-fig');
+  if (!img.naturalWidth || !fig.clientWidth) return;
+  const ar = img.naturalWidth / img.naturalHeight, fw = fig.clientWidth, fh = fig.clientHeight;
+  const w = Math.min(fw, fh * ar);
+  box.style.width = `${w}px`; box.style.height = `${w / ar}px`;
+}
+$('upImg').addEventListener('load', fitPlan);
+function renderPlan(id) {
+  const [pid, spots] = PLAN_SPOTS[id.slice(1)], m = unitInfo(id).m;
+  const img = $('upImg');
+  img.srcset = bestSet(`assets/plan-${pid}-800.webp 800w, assets/plan-${pid}.webp 1600w`);
+  img.sizes = '(max-width:860px) 90vw, 50vw';
+  img.src = best(`assets/plan-${pid}.webp`);
+  img.alt = `Planta oficial do ${m.name}`;
+  $('upSpots').innerHTML = spots.map(([x, y, n, shot]) => `<a class="up-spot" href="tour.html#${shot}" style="left:${x}%;top:${y}%"><i aria-hidden="true"></i><span>${n}<small>Tour 3D</small></span></a>`).join('');
+  unitPlan.querySelector('.up-hint').textContent = spots.length ? 'Toque num ambiente para visitar em 3D' : 'Tour 3D deste apartamento em preparação';
+}
 const reveal = (el) => { el.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on'))); };
-const UNIT_UI = [unitCard, unitSwitch, unitZoom];
+const UNIT_UI = [unitPlan, unitCard, unitSwitch];
 // mede o espaço que sobra entre o botão de voltar, as pílulas e o cartão e avisa a maquete:
 // ela se centraliza e cabe inteira nessa área (no celular, entre as pílulas e o cartão de baixo)
 function measureSafe() {
   if (!unitId || !viewer) return;
   const W = hero.clientWidth, H = hero.clientHeight;
   // celular: os botões de zoom vão para a linha do andar, fora da faixa da planta
-  const zoomHome = W > 860 ? hero : unitSwitch;
-  if (unitZoom.parentElement !== zoomHome) zoomHome.insertBefore(unitZoom, W > 860 ? unitCard : usUnits);
-  if (W > 860) viewer.setSafe({ t: unitBack.offsetTop + unitBack.offsetHeight + 16, r: W - unitCard.offsetLeft + 24, b: H - unitSwitch.offsetTop + 16, l: unitZoom.offsetLeft + unitZoom.offsetWidth + 8 });
-  else viewer.setSafe({ t: unitSwitch.offsetTop + unitSwitch.offsetHeight + 12, r: 0, b: H - unitCard.offsetTop + 14, l: 0 });
+  const safe = W > 860
+    ? { t: unitBack.offsetTop + unitBack.offsetHeight + 16, r: W - unitCard.offsetLeft + 24, b: H - unitSwitch.offsetTop + 16, l: 24 }
+    : { t: unitSwitch.offsetTop + unitSwitch.offsetHeight + 12, r: 0, b: H - unitCard.offsetTop + 14, l: 0 };
+  viewer.setSafe(safe);
+  for (const k of 'trbl') unitPlan.style.setProperty(`--${k}`, `${Math.max(0, safe[k])}px`);
+  fitPlan();
 }
 new ResizeObserver(() => measureSafe()).observe(hero);
 function enterUnit(id) {
@@ -310,12 +351,12 @@ function enterUnit(id) {
   closePanel();
   // cartão e pílulas já entram no layout (invisíveis) para a câmera saber onde enquadrar
   unitId = id;
-  renderCard(id); renderSwitch(id);
+  renderCard(id); renderSwitch(id); renderPlan(id);
   UNIT_UI.forEach((el) => { el.hidden = false; });
   measureSafe();
   // voo até a unidade; o cartão entra quando a câmera assenta no estúdio
   if (!viewer.focusUnit(id, { onStudio: () => UNIT_UI.forEach(reveal) })) { unitId = null; UNIT_UI.forEach((el) => { el.hidden = true; }); return; }
-  tip.classList.remove('on'); tip.dataset.cur = ''; window.SobanskiCursor?.set('Girar');
+  tip.classList.remove('on'); tip.dataset.cur = ''; window.SobanskiCursor?.set('');
   if (scrollY > 2) (window.__lenis ? window.__lenis.scrollTo(0, { duration: 0.8 }) : scrollTo({ top: 0, behavior: 'smooth' }));
   lockScroll(true);
   unitBack.hidden = false;
@@ -327,7 +368,8 @@ function goUnit(id) {
   if (!viewer.switchUnit(id)) return;
   unitId = id;
   unitCard.classList.add('swap');
-  setTimeout(() => { renderCard(id); unitCard.scrollTop = 0; unitCard.classList.remove('swap'); measureSafe(); }, 260);
+  unitPlan.classList.add('swap');
+  setTimeout(() => { renderCard(id); renderPlan(id); unitCard.scrollTop = 0; unitCard.classList.remove('swap'); unitPlan.classList.remove('swap'); measureSafe(); }, 260);
   renderSwitch(id);
 }
 function exitUnit() {
@@ -388,10 +430,10 @@ planView.addEventListener('click', (e) => {
   if (zoom) { planView.scrollLeft = fx * planImg.offsetWidth - innerWidth / 2; planView.scrollTop = fy * planImg.offsetHeight - innerHeight / 2; }
 });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !planView.hidden) { e.stopImmediatePropagation(); closePlan(); } }, true);
-const selectFromBuilding = (k) => { dismissIntro(); viewer?.highlight(null); showTip(null); return k === 'T' ? openFloor('T') : enterUnit(k); };
+const selectFromBuilding = (k) => { dismissIntro(); viewer?.highlight(null); showTip(null); return k === 'T' || k === 'S' ? openFloor(k) : enterUnit(k); };
 
 $('floors').innerHTML = FLOORS.map((f) => `<button type="button" data-k="${f.k}" aria-pressed="false" aria-label="${f.name}"><b>${f.k}</b><span>${f.name}</span></button>`).join('');
-$('floors').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) selectFromBuilding(b.dataset.k === 'T' ? 'T' : `${b.dataset.k}01`); });
+$('floors').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) selectFromBuilding(/^[TS]$/.test(b.dataset.k) ? b.dataset.k : `${b.dataset.k}01`); });
 // realce do andar só com mouse: no toque não existe "sair de cima", e o aviso (Térreo · Áreas sociais) ficava preso
 $('floors').addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') viewer?.highlight(e.target.closest('button')?.dataset.k ?? null); });
 $('floors').addEventListener('pointerleave', () => viewer?.highlight(null));
@@ -529,66 +571,41 @@ introStarted.then(() => { preloadChunks('sb-3d'); return import('./building.js')
   introReady();
 });
 
-/* ---------- Rolagem: menu e etapas do investimento ---------- */
+/* ---------- Andamento da obra ----------
+   ATUALIZE AQUI: percentual concluído de cada etapa (0 a 100), a previsão de entrega e a data da
+   última atualização. A barra geral ("Obra") é a média das etapas. */
+const OBRA = {
+  prazo: '10/2028',
+  atualizado: '',
+  etapas: [
+    ['Fundação', 0], ['Estrutura', 0], ['Alvenaria', 0], ['Elétrica e hidráulica', 0],
+    ['Reboco', 0], ['Revestimento', 0], ['Gesso', 0], ['Pintura', 0],
+    ['Esquadrias', 0], ['Paisagismo', 0],
+  ],
+};
+{
+  const geral = Math.round(OBRA.etapas.reduce((a, [, v]) => a + v, 0) / OBRA.etapas.length);
+  const row = (n, v, cls = '') => `<li class="${cls}"><span>${n}</span><b>${v}%</b><i style="--p:${v / 100}"></i></li>`;
+  $('obraStages').innerHTML = row('Obra', geral, 'total') + OBRA.etapas.map(([n, v]) => row(n, v)).join('');
+  $('obraPrazo').textContent = OBRA.prazo;
+  $('obraUpd').textContent = OBRA.atualizado ? `Atualizado em ${OBRA.atualizado}` : '';
+  // as barras enchem quando a seção aparece
+  new IntersectionObserver((es, ob) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('go'); ob.disconnect(); } }), { threshold: 0.3 }).observe($('obraStages'));
+}
+// mapa do Google só carrega quando a localização chega perto da tela (não pesa na abertura)
+{
+  const map = document.querySelector('iframe[data-map]');
+  if (map) new IntersectionObserver((es, ob) => es.forEach((e) => { if (e.isIntersecting) { map.src = map.dataset.map; ob.disconnect(); } }), { rootMargin: '600px' }).observe(map);
+}
+
+/* ---------- Rolagem: menu ---------- */
 const nav = $('nav');
-const pillars = $('investimento');
-const plSteps = [...pillars.querySelectorAll('.pl-step')];
-const plDots = [...pillars.querySelectorAll('.pl-dots a')];
-const ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
-// monta cada palavra como uma obra: linhas-guia, letras penduradas no cabo e preenchimento
-plSteps.forEach((el) => {
-  const word = el.querySelector('.pl-word');
-  let i = 0;
-  const rows = word.dataset.text.split('|');
-  word.innerHTML = rows.map((row) => `<span class="pl-line"><i class="pl-guide" aria-hidden="true"></i>${[...row].map((c) => (c === ' '
-    ? '<span class="pl-sp"> </span>'
-    : `<span class="pl-l" style="--i:${i++};--r:${((i * 37) % 7) - 3}deg"><span class="pl-ghost">${c}</span><span class="pl-solid">${c}</span></span>`)).join('')}</span>`).join('');
-  word.style.setProperty('--n', i);
-});
-let ticking = false;
-// rolagem: primeiro TODAS as leituras de layout, depois as escritas, e só o que mudou. Antes cada
-// etapa era medida e escrita no mesmo laço (layout forçado várias vezes por quadro) e atributos e
-// classes eram regravados a cada quadro mesmo sem mudança (centenas de recálculos de estilo).
-const plState = plSteps.map(() => ({ m: '', t: '', b: false }));
-let navSolid = null, dotsOn = null, lastActive = null;
+let ticking = false, navSolid = null;
 const update = () => {
   ticking = false;
-  const vh = innerHeight;
-  const heroBottom = hero.getBoundingClientRect().bottom;
-  const pr = pillars.getBoundingClientRect();
-  const near = pr.bottom > -vh && pr.top < vh * 2; // etapas longe da tela: nada a calcular
-  const rects = near ? plSteps.map((el) => el.getBoundingClientRect()) : null;
-  // escritas
-  const solid = heroBottom < 80;
+  const solid = hero.getBoundingClientRect().bottom < 80;
   if (solid !== navSolid) { navSolid = solid; nav.classList.toggle('solid', solid); }
-  if (!near) return;
-  let active = -1;
-  plSteps.forEach((el, i) => {
-    const r = rects[i], st = plState[i];
-    const q = clamp(-r.top / Math.max(1, r.height - vh));
-    // constrói quando a etapa ocupa a tela, descendo ou subindo; reinicia quando ela sai da tela
-    const inView = r.top < vh * 0.35 && r.bottom > vh * 0.65;
-    const gone = r.top > vh * 0.95 || r.bottom < vh * 0.05;
-    if (inView && !st.b) { st.b = true; el.classList.add('build'); }
-    else if (gone && st.b) { st.b = false; el.classList.remove('build'); }
-    const m = ease((q - 0.3) / 0.28).toFixed(3), t = ease((q - 0.5) / 0.22).toFixed(3);
-    if (m !== st.m) { st.m = m; el.style.setProperty('--m', m); }
-    if (t !== st.t) { st.t = t; el.style.setProperty('--t', t); }
-    if (r.top < vh * 0.5 && r.bottom > vh * 0.5) active = i;
-  });
-  const on = pr.top < vh * 0.4 && pr.bottom > vh * 0.6 && active >= 0;
-  if (on !== dotsOn) { dotsOn = on; pillars.classList.toggle('dots-on', on); }
-  if (active !== lastActive) { lastActive = active; plDots.forEach((d, i) => d.setAttribute('aria-current', i === active ? 'step' : 'false')); }
 };
-// atalhos levam ao ponto em que a etapa já está com o texto visível
-pillars.addEventListener('click', (e) => {
-  const a = e.target.closest('a[href^="#"]');
-  const step = a && plSteps.find((s) => `#${s.id}` === a.getAttribute('href'));
-  if (!step) return;
-  e.preventDefault();
-  const top = step.getBoundingClientRect().top + scrollY + (step.offsetHeight - innerHeight) * (calm ? 0 : 0.8);
-  if (window.__lenis) window.__lenis.scrollTo(Math.round(top), { duration: 1.6 }); else scrollTo({ top: Math.round(top), behavior: calm ? 'auto' : 'smooth' });
-});
 const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
 addEventListener('scroll', onScroll, { passive: true });
 addEventListener('resize', onScroll);
@@ -629,3 +646,39 @@ const warmTour = (e) => {
   preloadChunks('sb-tour');
 };
 for (const ev of ['pointerover', 'focusin', 'touchstart']) document.addEventListener(ev, warmTour, { passive: true });
+
+/* ---------- Plantas: galeria de imagens e tour 3D de cada apartamento ---------- */
+{
+  const box = $('gbox'), img = $('gboxImg'), cap = $('gboxCap'), thumbs = $('gboxThumbs');
+  let list = [], at = 0, model = null, lastFocus = null;
+  const show = (i) => {
+    at = (i + list.length) % list.length;
+    const [src, c, alt] = list[at];
+    img.src = best(src); img.alt = alt; cap.textContent = c;
+    thumbs.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', k === at));
+  };
+  const open = (card) => {
+    model = card.dataset.model;
+    const m = MODELS[model];
+    list = m.media.filter(([src]) => !src.includes('planta-')); // a planta já está no cartão
+    $('gboxTitle').textContent = card.querySelector('h3').textContent;
+    thumbs.innerHTML = list.map(([src, c], i) => `<button type="button" data-i="${i}" aria-label="${c}"><img src="${thumb(src)}" alt="" loading="lazy"></button>`).join('');
+    const tour = $('gboxTour'); tour.hidden = !m.tour; if (m.tour) tour.href = `tour.html#${m.tour}`;
+    lastFocus = document.activeElement;
+    box.hidden = false; document.body.classList.add('gbox-open');
+    show(0); box.querySelector('.gbox-x').focus();
+  };
+  const close = () => { box.hidden = true; document.body.classList.remove('gbox-open'); lastFocus?.focus?.({ preventScroll: true }); };
+  document.querySelector('.plans-x')?.addEventListener('click', (e) => { const b = e.target.closest('[data-gallery]'); if (b) open(b.closest('.g-plan')); });
+  box.addEventListener('click', (e) => {
+    if (e.target === box || e.target.closest('.gbox-x')) return close();
+    if (e.target.closest('.prev')) return show(at - 1);
+    if (e.target.closest('.next')) return show(at + 1);
+    const t = e.target.closest('[data-i]'); if (t) return show(+t.dataset.i);
+    if (e.target.closest('#gboxCta')) { close(); window.SobanskiChat?.open({ interest: model, where: '' }); }
+  });
+  addEventListener('keydown', (e) => {
+    if (box.hidden) return;
+    if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft') show(at - 1); else if (e.key === 'ArrowRight') show(at + 1);
+  });
+}

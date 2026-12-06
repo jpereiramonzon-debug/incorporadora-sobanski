@@ -34,8 +34,9 @@
   <button type="button" class="nav-close" id="navClose" aria-label="Fechar menu">&times;</button>
   <nav aria-label="Seções">
     <a href="#topo">O edifício</a>
-    <a href="#interiores">Interiores</a>
+    <a href="#interiores">Plantas</a>
     <a href="tour.html">Tour 3D</a>
+    <a href="#obra">Andamento da obra</a>
     <a href="#local">Localização</a>
   </nav>
   <a class="btn" href="#contato">Tenho interesse</a>
@@ -67,6 +68,11 @@
       <button type="button" data-zoom="out" aria-label="Afastar">&minus;</button>
       <button type="button" data-zoom="fit" aria-label="Ver a planta inteira"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
+    <!-- planta oficial da unidade, com um botão de Tour 3D em cada ambiente -->
+    <div class="unit-plan" id="unitPlan" hidden>
+      <figure class="up-fig"><div class="up-box" id="upBox"><img id="upImg" alt="" decoding="async"><div class="up-spots" id="upSpots"></div></div></figure>
+      <p class="up-hint">Toque num ambiente para visitar em 3D</p>
+    </div>
     <aside class="unit-card" id="unitCard" aria-live="polite" aria-label="Detalhes da unidade" hidden></aside>
 
     <aside class="panel" id="panel" aria-label="Detalhes do andar" aria-live="polite" hidden>
@@ -78,16 +84,6 @@
     </aside>
   </section>
 
-  <!-- O empreendimento: a vista do prédio se abre até a tela cheia -->
-  <section class="cine" id="empreendimento" aria-labelledby="cine-title">
-    <div class="cine-pin">
-      <figure class="cine-frame"><img data-late data-src="assets/mallet-aerea.webp" data-srcset="assets/mallet-aerea-800.webp 800w, assets/mallet-aerea.webp 1280w" sizes="(max-aspect-ratio: 4/3) 134vh, 100vw" width="1280" height="960" alt="Vista aérea de Mallet (PR), com o centro da cidade, a igreja matriz, o lago e as áreas verdes ao redor" decoding="async" fetchpriority="low"></figure>
-      <div class="cine-copy">
-        <p class="eyebrow">Sinta-se em casa · para morar ou investir</p>
-        <h2 id="cine-title" data-split>Um novo conceito de <em>moradia em Mallet</em></h2>
-      </div>
-    </div>
-  </section>
 
   <!-- vistas em camadas com profundidade, diferenciais e book -->
   <section class="sec dark layers" aria-label="Vistas e diferenciais">
@@ -121,106 +117,72 @@
   </section>
 
   <!-- interiores: galeria em tela cheia (horizontal no computador) -->
-  <section class="gallery-x" id="interiores" aria-labelledby="g-title">
+  <section class="gallery-x plans-x" id="interiores" aria-labelledby="g-title">
     <div class="g-pin">
       <header class="g-head">
-        <p class="eyebrow">Interiores</p>
-        <h2 id="g-title" data-split>Ambientes que <em>acolhem</em></h2>
+        <p class="eyebrow">Plantas</p>
+        <h2 id="g-title" data-split>Escolha o seu <em>apartamento</em></h2>
         <a class="g-link" href="tour.html" data-magnetic>Entrar no tour 3D <span aria-hidden="true">&rarr;</span></a>
       </header>
       <div class="g-track">
-          <article class="g-slide">
-            <a class="g-media" href="tour.html#t01-sala" data-cursor="Visitar"><img fetchpriority="low" src="assets/tipo01-sala-cozinha.webp" srcset="assets/tipo01-sala-cozinha-800.webp 800w, assets/tipo01-sala-cozinha-1400.webp 1400w, assets/tipo01-sala-cozinha.webp 2528w" sizes="(max-width:860px) 112vw, 62vw" width="2528" height="1696" alt="Cozinha integrada à sala, com mesa redonda e janelas amplas" decoding="async" loading="lazy"></a>
-            <div class="g-cap"><span class="g-num">01</span><h3>Cozinha e sala</h3><p>Apartamento Tipo 01</p></div>
-          </article>
-          <article class="g-slide">
-            <a class="g-media" href="tour.html#t02-cozinha" data-cursor="Visitar"><img fetchpriority="low" src="assets/tipo02-cozinha-v2.webp" srcset="assets/tipo02-cozinha-v2-800.webp 800w, assets/tipo02-cozinha-v2.webp 1400w" sizes="(max-width:860px) 112vw, 62vw" width="1400" height="914" alt="Cozinha com nichos de vidro canelado iluminados e dois fornos" decoding="async" loading="lazy"></a>
-            <div class="g-cap"><span class="g-num">02</span><h3>Cozinha planejada</h3><p>Apartamento Tipo 02</p></div>
-          </article>
-          <article class="g-slide">
-            <a class="g-media" href="tour.html#t01-quarto-1" data-cursor="Visitar"><img fetchpriority="low" src="assets/tipo01-quarto-1.webp" srcset="assets/tipo01-quarto-1-800.webp 800w, assets/tipo01-quarto-1.webp 1269w" sizes="(max-width:860px) 112vw, 62vw" width="1269" height="1076" alt="Quarto com marcenaria em nogueira e ripado" decoding="async" loading="lazy"></a>
-            <div class="g-cap"><span class="g-num">03</span><h3>Quarto em nogueira</h3><p>Apartamento Tipo 01</p></div>
-          </article>
-          <article class="g-slide">
-            <a class="g-media" href="tour.html#t02-quarto-01" data-cursor="Visitar"><img fetchpriority="low" src="assets/tipo02-quarto-01.webp" srcset="assets/tipo02-quarto-01-800.webp 800w, assets/tipo02-quarto-01.webp 1400w" sizes="(max-width:860px) 112vw, 62vw" width="1400" height="912" alt="Quarto com painel de madeira e cabeceira estofada" decoding="async" loading="lazy"></a>
-            <div class="g-cap"><span class="g-num">04</span><h3>Quarto com sacada</h3><p>Apartamento Tipo 02</p></div>
-          </article>
-          <article class="g-slide">
-            <a class="g-media" href="tour.html#t03-infantil" data-cursor="Visitar"><img fetchpriority="low" src="assets/tipo03-infantil.webp" srcset="assets/tipo03-infantil-800.webp 800w, assets/tipo03-infantil.webp 1400w" sizes="(max-width:860px) 112vw, 62vw" width="1400" height="910" alt="Quarto infantil com painéis estofados e armário de palhinha" decoding="async" loading="lazy"></a>
-            <div class="g-cap"><span class="g-num">05</span><h3>Quarto infantil</h3><p>Tipos 03 e 04</p></div>
-          </article>
-          <article class="g-slide">
-            <a class="g-media" href="#topo" data-cursor="Ver"><img fetchpriority="low" src="assets/tipo04-cozinha.webp" srcset="assets/tipo04-cozinha-800.webp 800w, assets/tipo04-cozinha.webp 1491w" sizes="(max-width:860px) 112vw, 62vw" width="1491" height="995" alt="Cozinha linear com bancada em granito e revestimento verde" decoding="async" loading="lazy"></a>
-            <div class="g-cap"><span class="g-num">06</span><h3>Cozinha compacta</h3><p>Apartamento Tipo 04</p></div>
-          </article>
-          <article class="g-slide">
-            <a class="g-media" href="tour.html#t01-varanda" data-cursor="Visitar"><img fetchpriority="low" src="assets/tipo01-varanda.webp" srcset="assets/tipo01-varanda-800.webp 800w, assets/tipo01-varanda.webp 1400w" sizes="(max-width:860px) 112vw, 62vw" width="1400" height="985" alt="Varanda com churrasqueira e área de serviço" decoding="async" loading="lazy"></a>
-            <div class="g-cap"><span class="g-num">07</span><h3>Varanda gourmet</h3><p>Apartamento Tipo 01</p></div>
-          </article>
+        <article class="g-slide g-plan" data-model="t01" data-plan="t01">
+          <button type="button" class="g-media" data-gallery="t01" aria-label="Apartamento Tipo 01: ver galeria de imagens"><img fetchpriority="low" src="assets/plan-t01.webp" srcset="assets/plan-t01-800.webp 800w, assets/plan-t01.webp 1600w" sizes="(max-width:860px) 92vw, 40vw" width="1600" height="1334" alt="Planta do Apartamento Tipo 01" decoding="async" loading="lazy"></button>
+          <div class="g-cap"><span class="g-num">01</span><h3>Apartamento Tipo 01</h3><p>60,60 m² · 2 quartos · sacada com churrasqueira</p></div>
+          <div class="pc-actions"><button type="button" class="pc-btn" data-gallery="t01">Galeria de imagens</button><a class="pc-btn" href="tour.html#t01-sala">Tour 3D <span aria-hidden="true">&rarr;</span></a></div>
+        </article>
+        <article class="g-slide g-plan" data-model="t02" data-plan="t02">
+          <button type="button" class="g-media" data-gallery="t02" aria-label="Apartamento Tipo 02: ver galeria de imagens"><img fetchpriority="low" src="assets/plan-t02.webp" srcset="assets/plan-t02-800.webp 800w, assets/plan-t02.webp 1057w" sizes="(max-width:860px) 92vw, 40vw" width="1057" height="2400" alt="Planta do Apartamento Tipo 02" decoding="async" loading="lazy"></button>
+          <div class="g-cap"><span class="g-num">02</span><h3>Apartamento Tipo 02</h3><p>60,94 m² · 2 quartos · sacada com churrasqueira</p></div>
+          <div class="pc-actions"><button type="button" class="pc-btn" data-gallery="t02">Galeria de imagens</button><a class="pc-btn" href="tour.html#t02-sala">Tour 3D <span aria-hidden="true">&rarr;</span></a></div>
+        </article>
+        <article class="g-slide g-plan" data-model="t03" data-plan="t03">
+          <button type="button" class="g-media" data-gallery="t03" aria-label="Apartamento Tipo 03: ver galeria de imagens"><img fetchpriority="low" src="assets/plan-t03.webp" srcset="assets/plan-t03-800.webp 800w, assets/plan-t03.webp 1220w" sizes="(max-width:860px) 92vw, 40vw" width="1220" height="2400" alt="Planta do Apartamento Tipo 03" decoding="async" loading="lazy"></button>
+          <div class="g-cap"><span class="g-num">03</span><h3>Apartamento Tipo 03</h3><p>57,00 m² · 2 quartos · sacada privativa</p></div>
+          <div class="pc-actions"><button type="button" class="pc-btn" data-gallery="t03">Galeria de imagens</button><a class="pc-btn" href="tour.html#t03-sala">Tour 3D <span aria-hidden="true">&rarr;</span></a></div>
+        </article>
+        <article class="g-slide g-plan" data-model="t04" data-plan="t04">
+          <button type="button" class="g-media" data-gallery="t04" aria-label="Apartamento Tipo 04: ver galeria de imagens"><img fetchpriority="low" src="assets/plan-t04.webp" srcset="assets/plan-t04-800.webp 800w, assets/plan-t04.webp 778w" sizes="(max-width:860px) 92vw, 40vw" width="778" height="2400" alt="Planta do Apartamento Tipo 04" decoding="async" loading="lazy"></button>
+          <div class="g-cap"><span class="g-num">04</span><h3>Apartamento Tipo 04</h3><p>30,85 m² · 1 quarto · planta otimizada</p></div>
+          <div class="pc-actions"><button type="button" class="pc-btn" data-gallery="t04">Galeria de imagens</button><span class="pc-btn off" title="Tour 3D em preparação">Tour 3D em breve</span></div>
+        </article>
+        <article class="g-slide g-plan" data-model="t03" data-plan="t05">
+          <button type="button" class="g-media" data-gallery="t03" aria-label="Apartamento Tipo 05: ver galeria de imagens"><img fetchpriority="low" src="assets/plan-t05.webp" srcset="assets/plan-t05-800.webp 800w, assets/plan-t05.webp 1219w" sizes="(max-width:860px) 92vw, 40vw" width="1219" height="2400" alt="Planta do Apartamento Tipo 05" decoding="async" loading="lazy"></button>
+          <div class="g-cap"><span class="g-num">05</span><h3>Apartamento Tipo 05</h3><p>57,00 m² · 2 quartos · sacada privativa</p></div>
+          <div class="pc-actions"><button type="button" class="pc-btn" data-gallery="t03">Galeria de imagens</button><a class="pc-btn" href="tour.html#t03-sala">Tour 3D <span aria-hidden="true">&rarr;</span></a></div>
+        </article>
       </div>
       <div class="g-progress" aria-hidden="true"><i></i></div>
     </div>
   </section>
 
-  <!-- Investimento: cada etapa ocupa a tela enquanto a pessoa rola -->
-  <section class="cream pillars" id="investimento" aria-labelledby="inv-titulo">
-    <div class="pl pl-intro">
-      <div class="pl-track"><div class="pl-stage">
-        <div class="pl-intro-copy">
-          <p class="eyebrow">Por que comprar na planta</p>
-          <h2 id="inv-titulo">O tempo também faz parte do <em>investimento</em>.</h2>
-          <p class="body">À medida que a obra avança, o empreendimento ganha forma, as unidades disponíveis diminuem e os valores podem ser atualizados. Por isso, quem decide no início pode ter mais vantagens.</p>
-          <p class="pl-hint" aria-hidden="true">Role para percorrer as etapas <i>&darr;</i></p>
-        </div>
-      </div></div>
+  <!-- galeria de imagens do apartamento escolhido -->
+  <div class="gbox" id="gbox" role="dialog" aria-modal="true" aria-labelledby="gboxTitle" hidden>
+    <div class="gbox-in">
+      <header><p class="eyebrow">Galeria de imagens</p><h3 id="gboxTitle"></h3><button type="button" class="gbox-x" aria-label="Fechar a galeria">&times;</button></header>
+      <figure class="gbox-fig"><img id="gboxImg" alt=""><figcaption id="gboxCap"></figcaption>
+        <button type="button" class="gbox-nav prev" aria-label="Imagem anterior">&#8249;</button><button type="button" class="gbox-nav next" aria-label="Próxima imagem">&#8250;</button></figure>
+      <div class="gbox-thumbs" id="gboxThumbs"></div>
+      <div class="gbox-actions"><a class="btn" id="gboxTour" href="tour.html">Tour 3D deste apartamento</a><button type="button" class="btn btn-ghost" id="gboxCta">Tenho interesse</button></div>
     </div>
-    <article class="pl pl-step" id="na-planta" aria-labelledby="na-planta-t">
-      <div class="pl-track"><div class="pl-stage">
-        <p class="pl-word" aria-hidden="true" data-text="Na|planta">Na<br>planta</p>
-        <div class="pl-copy">
-          <p class="pl-kicker"><span>01</span>Hoje</p>
-          <h3 class="sr-only" id="na-planta-t">Na planta</h3>
-          <p class="pl-text">Mais opções de unidades e a chance de personalizar o apartamento durante a obra.</p>
-          <p class="pl-benefit"><b>Maior poder de escolha</b>Mais unidades disponíveis para decidir com calma.</p>
+  </div>
+
+  <!-- Andamento da obra: etapas com o percentual concluído e a previsão de entrega -->
+  <section class="sec cream obra" id="obra" aria-labelledby="obra-t">
+    <div class="wrap">
+      <div class="obra-head">
+        <p class="eyebrow reveal">Acompanhe a construção</p>
+        <h2 id="obra-t" class="reveal">Andamento da <em>obra</em></h2>
+      </div>
+      <div class="obra-grid">
+        <div class="obra-info reveal">
+          <p class="obra-addr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Rua Norberto Lopacinski, 70 · Mallet/PR</p>
+          <ul class="obra-stages" id="obraStages" aria-label="Etapas da obra e percentual concluído"></ul>
+          <p class="obra-prazo">Previsão de entrega <b id="obraPrazo"></b></p>
+          <small class="obra-upd" id="obraUpd"></small>
         </div>
-      </div></div>
-    </article>
-    <article class="pl pl-step" id="obra" aria-labelledby="obra-t">
-      <div class="pl-track"><div class="pl-stage">
-        <p class="pl-word" aria-hidden="true" data-text="Obra em|andamento">Obra em<br>andamento</p>
-        <div class="pl-copy">
-          <p class="pl-kicker"><span>02</span>Durante</p>
-          <h3 class="sr-only" id="obra-t">Obra em andamento</h3>
-          <p class="pl-text">O edifício ganha forma e as unidades disponíveis diminuem.</p>
-          <p class="pl-benefit"><b>Mais tempo para planejar o pagamento</b>O cronograma da obra joga a seu favor.</p>
-        </div>
-      </div></div>
-    </article>
-    <article class="pl pl-step" id="entrega" aria-labelledby="entrega-t">
-      <div class="pl-track"><div class="pl-stage">
-        <p class="pl-word" aria-hidden="true" data-text="Entrega">Entrega</p>
-        <div class="pl-copy">
-          <p class="pl-kicker"><span>03</span>Depois</p>
-          <h3 class="sr-only" id="entrega-t">Entrega</h3>
-          <p class="pl-text">Seu apartamento pronto, com a sua cara.</p>
-          <p class="pl-benefit"><b>Potencial de valorização até a entrega</b>O imóvel ganha forma, e valor, ao longo do caminho.</p>
-        </div>
-      </div></div>
-    </article>
-    <div class="pl pl-close">
-      <div class="pl-close-copy">
-        <p class="quote">Comprar na planta não é apenas pensar no imóvel pronto. <em>É avaliar o potencial dele desde o começo.</em></p>
-        <div class="actions">
-          <a class="btn" href="#contato">Quero conhecer as unidades</a>
-          <a class="btn btn-ghost" href="tour.html">Entrar no tour 3D</a>
-        </div>
+        <figure class="obra-img reveal"><img fetchpriority="low" src="assets/vista-lateral.webp" srcset="assets/vista-lateral-800.webp 800w, assets/vista-lateral.webp 1400w" sizes="(max-width:860px) 92vw, 44vw" width="1400" height="1120" alt="Edifício Santa Ana ao entardecer, com as faixas de LED e a coluna de tijolo de vidro" decoding="async" loading="lazy"></figure>
       </div>
     </div>
-    <nav class="pl-dots" aria-label="Etapas">
-      <a href="#na-planta" data-i="0"><i></i><span>Na planta</span></a>
-      <a href="#obra" data-i="1"><i></i><span>Obra</span></a>
-      <a href="#entrega" data-i="2"><i></i><span>Entrega</span></a>
-    </nav>
   </section>
 
   <!-- Localização -->
@@ -229,13 +191,20 @@
       <div>
         <p class="eyebrow reveal">Onde estamos</p>
         <h2 class="reveal">O endereço do <em>bem-estar</em></h2>
-        <p class="body reveal">Na Rua Norberto Lopacinski, em Mallet-PR: uma rua residencial tranquila e de fácil acesso. Viver aqui é estar conectado à história da cidade, às suas paisagens e à tranquilidade de uma região residencial valorizada.</p>
+        <p class="body reveal">Na Rua Norberto Lopacinski, 70, em Mallet-PR: uma rua residencial tranquila e de fácil acesso. Viver aqui é estar conectado à história da cidade, às suas paisagens e à tranquilidade de uma região residencial valorizada.</p>
+        <a class="link reveal" href="https://www.google.com/maps/search/?api=1&query=Rua+Norberto+Lopacinski,+70,+Mallet+-+PR" target="_blank" rel="noopener">Abrir no Google Maps</a>
       </div>
-      <address class="card reveal">
+      <figure class="map reveal">
+        <iframe title="Mapa: Edifício Santa Ana, Rua Norberto Lopacinski, 70, Mallet/PR" src="about:blank" data-map="https://www.google.com/maps?q=Rua+Norberto+Lopacinski,+70,+Mallet+-+PR&z=16&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+        <figcaption>Edifício Santa Ana · Rua Norberto Lopacinski, 70 · Mallet/PR</figcaption>
+      </figure>
+    </div>
+    <div class="wrap">
+      <address class="card office reveal">
         <span class="brand">SOBANSKI</span>
         <p>Construtora e incorporadora</p>
-        <p>Rua Norberto Lopacinski<br>Mallet · Paraná</p>
-        <a class="link" href="https://www.google.com/maps/search/?api=1&query=Rua+Norberto+Lopacinski+Mallet+PR" target="_blank" rel="noopener">Abrir no mapa</a>
+        <p><small>Escritório</small>Rua Dr. Vicente Machado, 341<br>Centro · Mallet/PR</p>
+        <a class="link" href="https://www.google.com/maps/search/?api=1&query=Rua+Dr.+Vicente+Machado,+341,+Centro,+Mallet+-+PR" target="_blank" rel="noopener">Escritório no mapa</a>
         <a class="link" href="https://www.instagram.com/sobanski.incorporadora/" target="_blank" rel="noopener">@sobanski.incorporadora</a>
       </address>
     </div>
@@ -243,7 +212,7 @@
 
   <!-- imagem do prédio fixa enquanto a página rola por cima -->
   <section class="still" aria-label="Edifício Santa Ana">
-    <div class="still-img" aria-hidden="true"><img data-late data-src="assets/vista-fundos-1600.webp" data-srcset="assets/vista-fundos.webp 799w, assets/vista-fundos-1600.webp 1600w" sizes="(max-aspect-ratio: 3/2) 151vh, 100vw" decoding="async" alt="" width="1600" height="1065"></div>
+    <div class="still-img" aria-hidden="true"><img data-late data-src="assets/fachada-entardecer-1400.webp" data-srcset="assets/fachada-entardecer-800.webp 800w, assets/fachada-entardecer-1400.webp 1400w, assets/fachada-entardecer.webp 2000w" sizes="(max-aspect-ratio: 5/4) 125vh, 100vw" decoding="async" alt="" width="2000" height="1600"></div>
     <div class="still-copy">
       <p class="eyebrow">Edifício Santa Ana</p>
       <p class="still-title" data-split>Transformando sonhos, <em>construindo o seu lar.</em></p>

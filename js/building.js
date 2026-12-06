@@ -34,7 +34,7 @@ function leafCardTex() {
   return t;
 }
 
-const FLOOR_Y = { T: 1.5, 1: 4.5, 2: 7.5, 3: 10.5 };
+const FLOOR_Y = { S: -1.5, T: 1.5, 1: 4.5, 2: 7.5, 3: 10.5 };
 const HOME_Y = 7.4;
 
 /* ---------- unidades na fachada ----------
@@ -387,7 +387,8 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     m.add(e); m.visible = false; scene.add(m);
     return m;
   };
-  const hits = [hitBox('T', 'T', -5.05, 5.05, 0, 3, -15.4, 14.4)];
+  // subsolo (áreas sociais, na parte dos fundos) e térreo (garagem, bicicletário e hall)
+  const hits = [hitBox('S', 'S', -5.05, 5.05, -3, 0, -15.4, 0.3), hitBox('T', 'T', -5.05, 5.05, 0, 3, -15.4, 14.4)];
   for (const f of [1, 2, 3]) for (const sl of SLOTS) for (const [x0, x1, z0, z1] of [sl.box, ...(sl.boxes || [])]) hits.push(hitBox(`${f}${sl.fin}`, String(f), x0, x1, SLAB[f], SLAB[f] + 3, z0, z1));
 
   // relevo e variação de rugosidade nos acabamentos, antes de unir as peças por material
@@ -739,7 +740,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   // ponto da fachada onde o cartão do hover se ancora (coordenadas da tela)
   const av = new THREE.Vector3();
   function anchorOf(k) {
-    if (k === 'T') av.set(0, 1.6, 14.4); else { const sl = slotOf(k); av.set(sl.at[0], SLAB[k[0]] + 1.5, sl.at[1]); }
+    if (k === 'T') av.set(0, 1.6, 14.4); else if (k === 'S') av.set(0, -1.4, -15.4); else { const sl = slotOf(k); av.set(sl.at[0], SLAB[k[0]] + 1.5, sl.at[1]); }
     av.project(camera);
     return { x: (av.x + 1) / 2 * W, y: (1 - av.y) / 2 * H };
   }
@@ -932,7 +933,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
       u.k.value = mix; u.useA.value = useA ? 1 : 0; u.back.value = mixBack; u.uTime.value = tsec;
       renderer.setRenderTarget(null); mixQuad.render(renderer);
     }
-    if (hovered && mode === 'orbit' && (hovered === 'T' || hovered.length === 3)) onHover(hovered, null, anchorOf(hovered)); // o cartão acompanha a unidade (não no destaque de andar)
+    if (hovered && mode === 'orbit' && (hovered === 'T' || hovered === 'S' || hovered.length === 3)) onHover(hovered, null, anchorOf(hovered)); // o cartão acompanha a unidade (não no destaque de andar)
     dirty = false; lastDraw = now;
     firstFrame();
   }

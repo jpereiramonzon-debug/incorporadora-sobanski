@@ -12,7 +12,6 @@ const INTERESTS = [
   { id: 't02', label: 'Ap Tipo 02', sub: '60,94 m² · 2 quartos', text: 'no Apartamento Tipo 02' },
   { id: 't03', label: 'Ap Tipo 03 e 05', sub: '57,00 m² · 2 quartos', text: 'no Apartamento Tipo 03 e 05' },
   { id: 't04', label: 'Ap Tipo 04', sub: '30,85 m² · 1 quarto', text: 'no Apartamento Tipo 04' },
-  { id: 'social', label: 'Áreas sociais', sub: 'salão, kids, pet', text: 'nas áreas sociais' },
   { id: 'all', label: 'Ainda não sei', sub: 'quero ver as opções', text: 'em conhecer as opções de apartamentos' },
 ];
 const GOALS = [{ id: 'morar', label: 'Para morar' }, { id: 'investir', label: 'Para investir' }];
