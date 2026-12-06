@@ -264,8 +264,17 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
 
   // ===== o prédio: modelo 3D do projeto (SketchUp da arquiteta), carregado à parte (js/predio.js) =====
   // o chão em volta do lote; o lote, a rua, o muro e o prédio vêm do modelo
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), M(0x1d2618, { roughness: 1 }));
+  // fora do lote o chão fica na altura da rua; dentro do lote vale o terreno do projeto, que desce
+  // nos fundos até o nível do subsolo (salão, kids e pet). Um chão mais baixo fecha o que sobrar
+  const groundM = M(0x1d2618, { roughness: 1 });
+  const LOT = [-15.3, 20.6, -16.7, 34.8]; // x0, x1, z0, z1 do terreno do modelo, no referencial da maquete
+  const gs = new THREE.Shape([new THREE.Vector2(-300, -300), new THREE.Vector2(300, -300), new THREE.Vector2(300, 300), new THREE.Vector2(-300, 300)]);
+  // a forma fica no plano XY e é deitada com rotação -90° em x: o y da forma vira -z no mundo
+  gs.holes.push(new THREE.Path([new THREE.Vector2(LOT[0], -LOT[3]), new THREE.Vector2(LOT[1], -LOT[3]), new THREE.Vector2(LOT[1], -LOT[2]), new THREE.Vector2(LOT[0], -LOT[2])]));
+  const ground = new THREE.Mesh(new THREE.ShapeGeometry(gs), groundM);
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.03; ground.receiveShadow = true; scene.add(ground);
+  const under = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), groundM);
+  under.rotation.x = -Math.PI / 2; under.position.y = -3.25; under.receiveShadow = true; scene.add(under);
   const dark = M(0x76716b, { bumpMap: noise, bumpScale: 1.2 });
   const light = M(0xdcd5cb, { bumpMap: noise, bumpScale: 1.0 });
   const corn = M(0x5d5852, { roughness: 0.85 });
@@ -310,6 +319,14 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     im.castShadow = true; im.receiveShadow = true; scene.add(im);
   }
 
+  // subsolo (salão, kids e pet) aceso nos fundos, como na imagem oficial ao entardecer: luz quente
+  // no pátio e nas janelas, que aparecem por cima do muro de contenção
+  function subsoloLights() {
+    for (const x of [-3.2, 0, 3.2]) { const l = new THREE.PointLight(0xffc48a, 9, 7.5, 1.6); l.position.set(x, -0.9, -16.1); scene.add(l); }
+    const wash = new THREE.MeshBasicMaterial({ map: washTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    for (const x of [-3.4, 3.4]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.4), wash); w.rotation.y = Math.PI; w.position.set(x, -1.6, -15.42); scene.add(w); }
+  }
+
   // faixas de LED das imagens oficiais: sob as lajes da coluna de varandas da frente, dobrando a
   // quina esquerda até a coluna de tijolo de vidro, com a luz lavando a parede lateral
   function ledStrips() {
@@ -338,6 +355,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     enhanceMaterials(g, { normalScale: 0.6, anisotropy: renderer.capabilities.getMaxAnisotropy() });
     railBars(g);
     ledStrips();
+    subsoloLights();
     renderer.shadowMap.needsUpdate = true; dirty = true;
     return g;
   });
@@ -345,7 +363,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   // vegetação
   const rt = rng(3);
   // árvores fora do lote do projeto (o lote, o muro e a palmeira da frente vêm do modelo)
-  const trees = [[-19.5, 9, 1.15], [-21, -3, 1.2], [-19, -14, 1.3], [24, 10, 1.05], [25.5, -2, 1.2], [24, -13, 1.05], [-9, -24, 1.3], [5, -25, 1.15], [16, -24, 1.2], [0, -31, 1.4], [-30, 14, 1], [32, 16, 1.1], [-30, -24, 1.5], [31, -26, 1.4]];
+  const trees = [[-19.5, 9, 1.15], [-21, -3, 1.2], [-19, -14, 1.3], [24, 10, 1.05], [25.5, -2, 1.2], [24, -13, 1.05], [-15, -27, 1.3], [17, -27, 1.2], [-9, -38, 1.4], [9, -40, 1.3], [-30, 14, 1], [32, 16, 1.1], [-30, -24, 1.5], [31, -26, 1.4]];
   const BLOBS = 170;
   const leafTex = leafCardTex();
   const leafMat = new THREE.MeshStandardMaterial({ map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.82, envMapIntensity: 0.35, userData: { flat: true } });
@@ -978,6 +996,8 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     rotate(d) { goal.az += d; touched(); },
     whenReady, preload, calibrate,
     get az() { return cur.az; },
+    get cam() { return [camera.position.x, camera.position.y, camera.position.z, cur.az, goal.az]; },
+    setAz(a) { cur.az = goal.az = a; touched(); dirty = true; }, // diagnóstico: vista fixa
     // diagnóstico (com ?debug3d na URL fica em window.__viewer): chamadas de desenho por quadro,
     // triângulos, texturas e uma estimativa da memória de GPU ocupada
     stats() {
