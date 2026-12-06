@@ -35,7 +35,7 @@ function leafCardTex() {
 }
 
 const FLOOR_Y = { S: -1.5, T: 1.5, 1: 4.5, 2: 7.5, 3: 10.5 };
-const HOME_Y = 7.4;
+const HOME_Y = 6.6; // um pouco mais baixo: a base do prédio (térreo e subsolo) entra no quadro
 
 /* ---------- unidades na fachada ----------
    Cada andar (1º a 3º) tem 5 apartamentos. Cada "slot" diz onde fica a unidade no volume do prédio
@@ -264,17 +264,20 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
 
   // ===== o prédio: modelo 3D do projeto (SketchUp da arquiteta), carregado à parte (js/predio.js) =====
   // o chão em volta do lote; o lote, a rua, o muro e o prédio vêm do modelo
-  // fora do lote o chão fica na altura da rua; dentro do lote vale o terreno do projeto, que desce
-  // nos fundos até o nível do subsolo (salão, kids e pet). Um chão mais baixo fecha o que sobrar
+  // terreno em declive: na altura da rua na frente e descendo nos fundos até o nível do subsolo
+  // (salão, kids e pet), para o subsolo aparecer quando o prédio está de costas. Dentro do lote vale
+  // o terreno do próprio modelo; ali o chão afunda e fica escondido por baixo
   const groundM = M(0x1d2618, { roughness: 1 });
   const LOT = [-15.3, 20.6, -16.7, 34.8]; // x0, x1, z0, z1 do terreno do modelo, no referencial da maquete
-  const gs = new THREE.Shape([new THREE.Vector2(-300, -300), new THREE.Vector2(300, -300), new THREE.Vector2(300, 300), new THREE.Vector2(-300, 300)]);
-  // a forma fica no plano XY e é deitada com rotação -90° em x: o y da forma vira -z no mundo
-  gs.holes.push(new THREE.Path([new THREE.Vector2(LOT[0], -LOT[3]), new THREE.Vector2(LOT[1], -LOT[3]), new THREE.Vector2(LOT[1], -LOT[2]), new THREE.Vector2(LOT[0], -LOT[2])]));
-  const ground = new THREE.Mesh(new THREE.ShapeGeometry(gs), groundM);
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.03; ground.receiveShadow = true; scene.add(ground);
-  const under = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), groundM);
-  under.rotation.x = -Math.PI / 2; under.position.y = -3.25; under.receiveShadow = true; scene.add(under);
+  const slope = (z) => (z > -12 ? 0 : z < -24 ? -3.2 : -3.2 * ((-12 - z) / 12) ** 1.4 / 1);
+  const groundH = (x, z) => (x > LOT[0] + 0.4 && x < LOT[1] - 0.4 && z > LOT[2] + 0.4 && z < LOT[3] - 0.4 ? -3.6 : slope(z));
+  const gg = new THREE.PlaneGeometry(400, 400, 160, 160); gg.rotateX(-Math.PI / 2);
+  const gp = gg.attributes.position;
+  for (let i = 0; i < gp.count; i++) gp.setY(i, groundH(gp.getX(i), gp.getZ(i)) - 0.03);
+  gg.computeVertexNormals();
+  const ground = new THREE.Mesh(gg, groundM); ground.receiveShadow = true; scene.add(ground);
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), groundM); // horizonte
+  far.rotation.x = -Math.PI / 2; far.position.y = -3.4; scene.add(far);
   const dark = M(0x76716b, { bumpMap: noise, bumpScale: 1.2 });
   const light = M(0xdcd5cb, { bumpMap: noise, bumpScale: 1.0 });
   const corn = M(0x5d5852, { roughness: 0.85 });
@@ -372,12 +375,12 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.11, 0.24, 1, 8), M(0x2c211a), trees.length);
   const o = new THREE.Object3D(); const col = new THREE.Color(); let n = 0;
   trees.forEach(([x, z, s], i) => {
-    o.position.set(x, 2.6 * s, z); o.scale.set(s, 5.2 * s, s); o.rotation.set(0, 0, 0); o.updateMatrix(); trunks.setMatrixAt(i, o.matrix);
+    const gy = slope(z); o.position.set(x, gy + 2.6 * s, z); o.scale.set(s, 5.2 * s, s); o.rotation.set(0, 0, 0); o.updateMatrix(); trunks.setMatrixAt(i, o.matrix);
     for (let b = 0; b < BLOBS; b++) { // copa: muitos tufos pequenos sobre um elipsoide
       const a = rt() * Math.PI * 2, v = rt() * 2 - 1, sh = 0.55 + rt() * 0.45;
       const hr = Math.sqrt(1 - v * v) * 2.7 * s * sh;
       const k = (0.55 + rt() * 0.55) * s;
-      o.position.set(x + Math.cos(a) * hr, 6.6 * s + v * 2.3 * s * sh + (v < 0 ? 0.5 : 0), z + Math.sin(a) * hr);
+      o.position.set(x + Math.cos(a) * hr, gy + 6.6 * s + v * 2.3 * s * sh + (v < 0 ? 0.5 : 0), z + Math.sin(a) * hr);
       o.scale.set(k * 1.15, k * 0.8, k * 1.15); o.rotation.set(rt() * 3, rt() * 3, rt() * 3); o.updateMatrix();
       leaves.setMatrixAt(n, o.matrix);
       leaves.setColorAt(n++, col.setHSL(0.2 + rt() * 0.06, 0.16 + rt() * 0.1, 0.16 + rt() * 0.1 + (v > 0.3 ? 0.06 : 0))); // copa: mais clara no topo, onde o céu ilumina
@@ -618,8 +621,11 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     return busy;
   };
   const frame = () => {
+    // subsolo: aproxima mais e mira mais baixo, por cima do muro de contenção do pátio dos fundos
     goal.rad = baseRad * (selected ? 0.86 : 1);
-    goal.ty = selected ? FLOOR_Y[selected] * 0.5 + HOME_Y * 0.5 : HOME_Y;
+    // no celular o painel cobre a metade de baixo: o subsolo precisa subir para a parte visível
+    goal.ty = selected === 'S' ? (W > 860 ? 3.2 : -3.8) : selected ? FLOOR_Y[selected] * 0.5 + HOME_Y * 0.5 : HOME_Y;
+    if (selected === 'S') goal.pol = 1.34;
     goal.shift = panelOpen ? 1 : 0;
   };
   const resize = () => {
@@ -990,7 +996,13 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   }
 
   return {
-    select(k) { if (mode !== 'orbit') return; selected = k; frame(); paint(); touched(); },
+    select(k) {
+      if (mode !== 'orbit') return;
+      // o subsolo (salão, kids e pet) fica nos fundos: gira o prédio de costas, um pouco de lado
+      if (k === 'S' && selected !== 'S') { const back = Math.PI - 0.38; goal.az = cur.az + Math.atan2(Math.sin(back - cur.az), Math.cos(back - cur.az)); }
+      if (selected === 'S' && k !== 'S') goal.pol = 1.5; // saindo do subsolo: volta à altura normal
+      selected = k; frame(); paint(); touched();
+    },
     highlight(k) { if (mode !== 'orbit') return; hovered = k; paint(); },
     setPanel(open) { if (mode !== 'orbit') return; panelOpen = open; frame(); },
     rotate(d) { goal.az += d; touched(); },
