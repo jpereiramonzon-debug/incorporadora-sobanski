@@ -511,6 +511,7 @@ export function curtain(p, w, h, x, z, ry = 0, y = 0) {
 // janela: vista externa luminosa + caixilho preto + cortinas; o lado interno fica para +z local
 export function windowUnit(p, { w = 1.2, h = 1.5, sill = 0.8, x = 0, z = 0, ry = 0, view = 'trees', curtains = true, ceil = 2.65, door = false, lightK = 1 }) {
   const g = grp(p, x, 0, z, ry);
+  g.userData.window = true;
   const y0 = door ? 0 : sill;
   // vista pela janela: subdividida para que triângulos enormes cortados pelo plano da câmera não percam
   // precisão de profundidade junto ao guarda-corpo/caixilho (encontrado pela auditoria de z-fighting)
@@ -537,6 +538,7 @@ export function windowUnit(p, { w = 1.2, h = 1.5, sill = 0.8, x = 0, z = 0, ry =
 
 export function door(p, { x, z, ry = 0, w = 0.82, h = 2.1, color = 0xf3f0ea }) {
   const g = grp(p, x, 0, z, ry);
+  g.userData.door = true;
   box(g, M(color, { roughness: 0.55 }), w, h, 0.04, 0, 0, 0.02, { cast: false });
   box(g, M(0xffffff, { roughness: 0.5 }), w + 0.12, 0.06, 0.02, 0, h, 0.012, { cast: false });
   for (const s of [-1, 1]) box(g, M(0xffffff, { roughness: 0.5 }), 0.06, h, 0.02, s * (w / 2 + 0.03), 0, 0.012, { cast: false });
@@ -547,7 +549,7 @@ export function door(p, { x, z, ry = 0, w = 0.82, h = 2.1, color = 0xf3f0ea }) {
 /* ---------------- móveis e objetos ---------------- */
 // sofá: assento voltado para +z local
 export function sofa(p, { len = 2.1, dep = 0.92, color = 0xefebe3, x = 0, z = 0, ry = 0, pillows = [0xd8c7ae, 0x8c7b6a] }) {
-  const g = solid(grp(p, x, 0, z, ry)), f = fabric(color);
+  const g = solid(grp(p, x, 0, z, ry)), f = fabric(color); g.userData.kind = 'sofa';
   for (const s of [-1, 1]) for (const t of [-1, 1]) cyl(g, woodM('#6b4a2e'), 0.02, 0.016, 0.08, s * (len / 2 - 0.08), 0, t * (dep / 2 - 0.08));
   rbox(g, f, len, 0.3, dep, 0.05, 0, 0.08, 0);
   rbox(g, f, len - 0.012, 0.42, 0.24, 0.08, 0, 0.3, -dep / 2 + 0.126); // 6 mm para dentro da base
@@ -694,7 +696,7 @@ export function nightstand(p, { x, z, ry = 0, wood = '#b8875a', w = 0.48 }) {
 
 // cama: cabeceira para -z local
 export function bed(p, { w = 1.6, l = 2.0, x, z, ry = 0, sheet = 0xf4f1ea, duvet = 0xbdb6ab, throwC = 0xc89a84, pillows = [0xf4f1ea, 0xbdb6ab, 0xd9c7b0], wood = '#c4a27e' }) {
-  const g = solid(grp(p, x, 0, z, ry));
+  const g = solid(grp(p, x, 0, z, ry)); g.userData.kind = 'bed';
   box(g, woodM(wood, 1, 1), w + 0.04, 0.28, l + 0.02, 0, 0, 0);
   rbox(g, fabric(sheet, 3), w, 0.24, l, 0.06, 0, 0.26, 0);
   rbox(g, fabric(duvet, 3), w + 0.06, 0.08, l * 0.72, 0.04, 0, 0.47, l * 0.14);
@@ -716,7 +718,7 @@ export function headboard(p, { w, h = 1.15, x, y = 0, z, ry = 0, color = 0xe7dfd
 }
 
 export function wardrobe(p, { w, h = 2.45, d = 0.6, x, z, ry = 0, color = 0xf1ede6, doors = 3, handle = 'brass', wood = null }) {
-  const g = solid(grp(p, x, 0, z, ry));
+  const g = solid(grp(p, x, 0, z, ry)); g.userData.kind = 'wardrobe';
   const m = wood ? woodM(wood, w / 1.2, 2) : M(color, { roughness: 0.45 });
   box(g, m, w, h, d, 0, 0, 0);
   const lineM = M(0x8c867c);
@@ -731,7 +733,7 @@ export function wardrobe(p, { w, h = 2.45, d = 0.6, x, z, ry = 0, color = 0xf1ed
 
 // guarda-roupa aberto com cabideiro, roupas e gavetas (quarto do Tipo 02)
 export function openWardrobe(p, { w = 1.2, h = 2.45, d = 0.58, x, z, ry = 0, wood = '#c49a6c' }) {
-  const g = solid(grp(p, x, 0, z, ry)), carc = M(0xf2efe8, { roughness: 0.5 });
+  const g = solid(grp(p, x, 0, z, ry)), carc = M(0xf2efe8, { roughness: 0.5 }); g.userData.kind = 'wardrobe';
   // fundo, prateleiras e gaveteiro encaixados ENTRE as laterais (antes atravessavam as laterais e
   // as faces externas coincidiam)
   const wi = w - 0.05;
@@ -753,7 +755,7 @@ export function openWardrobe(p, { w = 1.2, h = 2.45, d = 0.58, x, z, ry = 0, woo
 
 /* cozinha: bancada ao longo de x local, frente para +z */
 export function kitchenRun(p, { len, x, z, ry = 0, base = 0xf0ebe2, counter = 0x1f1f22, upper = 'wood', wood = '#b8875a', backsplash = 'subway', sinkAt = null, cooktopAt = null, ovenAt = null, h = 2.65, upperFrom = 1.5 }) {
-  const g = solid(grp(p, x, 0, z, ry));
+  const g = solid(grp(p, x, 0, z, ry)); g.userData.kind = 'kitchen';
   const baseM = M(base, { roughness: 0.45 });
   box(g, M(0x2a2a2a), len, 0.1, 0.52, 0, 0, -0.02, { cast: false });
   // gabinete sem a face de cima: ela fica sob o tampo e, pelo recorte da cuba, apareceria dentro da pia
@@ -828,7 +830,7 @@ function dishes(g, len, y, z, seed) {
 }
 
 export function fridge(p, { x, z, ry = 0, w = 0.7, h = 1.86 }) {
-  const g = solid(grp(p, x, 0, z, ry)), s = metal(0xc4c7ca, 0.32);
+  const g = solid(grp(p, x, 0, z, ry)), s = metal(0xc4c7ca, 0.32); g.userData.kind = 'kitchen';
   rbox(g, s, w, h, 0.68, 0.02, 0, 0, 0);
   box(g, M(0x2a2a2c), w - 0.02, 0.006, 0.002, 0, h * 0.38, 0.341, { cast: false });
   box(g, M(0x2a2a2c), 0.004, h * 0.62 - 0.036, 0.002, 0, h * 0.38 + 0.006, 0.341, { cast: false });
@@ -838,7 +840,7 @@ export function fridge(p, { x, z, ry = 0, w = 0.7, h = 1.86 }) {
 }
 
 export function ovenTower(p, { x, z, ry = 0, w = 0.62, h = 2.5, color = 0xf0ebe2 }) {
-  const g = solid(grp(p, x, 0, z, ry));
+  const g = solid(grp(p, x, 0, z, ry)); g.userData.kind = 'kitchen';
   box(g, M(color, { roughness: 0.45 }), w, h, 0.6, 0, 0, 0);
   for (const [y, hh] of [[0.85, 0.58], [1.48, 0.38]]) {
     box(g, M(0x101012, { roughness: 0.12, metalness: 0.4 }), w - 0.04, hh, 0.01, 0, y, 0.301, { cast: false });

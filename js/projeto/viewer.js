@@ -1,11 +1,15 @@
 // Tour pelo projeto: pavimento tipo montado a partir da planta do projeto arquitetônico (PDF).
 // Os dados (assets/projeto-tipo.json, em metros) saem de tools/projeto/: paredes pelas cotas do
 // desenho, janelas pelo quadro de esquadrias (largura × altura / peitoril), portas com 2,10 m,
-// guarda-corpos de vidro de 1,10 m e pé-direito de 2,80 m. Nada de móveis ou acabamentos inventados:
-// onde há imagem 360° do projeto de interiores, ela abre por cima do modelo.
+// guarda-corpos de vidro de 1,10 m e pé-direito de 2,80 m. Os móveis seguem as imagens do projeto de
+// interiores e o mobiliário desenhado no PDF (js/projeto/furnish.js); onde há 360°, ela abre por cima.
+// A câmera anda pelo caminho livre (portas e circulação), sem atravessar paredes nem móveis.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { furnish } from './furnish.js';
+import { mergeStatic } from '../merge.js';
+import { enhanceMaterials } from '../lookdev.js';
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -150,10 +154,24 @@ function roomBox(x, z, lim = 4.2) {
   }
   return [x - out[0], z - out[2], x + out[1], z + out[3]];
 }
+// caixas dos cômodos medidas na planta (portas fechadas), por apartamento e área (ou nome)
+const BOX = {
+  'hall|15,98': [8.48, 5.15, 15.43, 6.2],
+  '01|7,82': [0.25, 5.18, 3.17, 9.79], '01|7,96': [0.25, 7.0, 3.17, 9.79], '01|4,59': [3.49, 5.16, 8.19, 5.96],
+  '01|7,71': [3.5, 6.27, 6.85, 8.33], '01|8,38': [0.81, 0.23, 3.17, 3.48], '01|2,60': [0.28, 3.8, 2.18, 4.9],
+  '01|1,73': [0.15, 0.15, 0.59, 3.5], '01|2,49': [3.49, 8.63, 5.65, 9.78],
+  '02|6,92': [10.89, 1.71, 15.44, 4.86], '02|8,51': [13.0, 1.71, 15.44, 4.86], '02|7,89': [3.46, 1.75, 5.71, 4.9],
+  '02|7,72': [6.04, 1.74, 9.24, 3.9], '02|2,75': [9.54, 1.74, 10.59, 3.9], '02|2,87': [3.49, 0.24, 5.71, 1.44], '02|2,62': [13.27, 0.23, 15.44, 1.44],
+  '03|8,98': [20.28, 1.7, 24.78, 5.3], '03|9,29': [22.0, 1.7, 24.78, 5.3], '03|7,76|QUARTO 01': [25.06, 2.79, 28.41, 4.84],
+  '03|7,76|QUARTO 02': [26.16, 0.25, 29.31, 2.5], '03|3,08': [23.72, 0.24, 25.77, 1.44], '03|1,76': [28.72, 2.77, 29.32, 4.82],
+  '04|4,27': [8.48, 6.53, 12.2, 8.33], '04|9,32': [11.0, 6.53, 15.43, 8.33], '04|8,57': [15.71, 6.45, 18.71, 8.32], '04|2,64': [7.11, 6.27, 8.16, 8.32],
+  '05|8,73': [19.05, 5.53, 24.81, 8.36], '05|9,25': [19.05, 5.53, 22.0, 8.36], '05|7,74': [25.05, 5.11, 28.4, 7.16],
+  '05|8,34': [26.08, 7.5, 29.33, 9.8], '05|2,90': [23.7, 8.64, 25.77, 9.79], '05|1,86': [28.74, 5.14, 29.34, 7.19],
+};
 const rooms = data.rooms.map((r) => {
   // o rótulo fica no alto do cômodo: o centro de referência desce um pouco
   const cz = blocked(r.x, r.z + 0.35) ? r.z : r.z + 0.35;
-  const b = roomBox(r.x, cz);
+  const b = BOX[`${r.ap}|${r.area}|${r.name}`] || BOX[`${r.ap}|${r.area}`] || roomBox(r.x, cz);
   return { ...r, cz, b };
 });
 const floorOver = { wood: [], wet: [] };
@@ -167,6 +185,74 @@ for (const r of rooms) {
   floorOver[kind].push(g);
 }
 for (const k of ['wood', 'wet']) if (floorOver[k].length) { const m = new THREE.Mesh(mergeGeometries(floorOver[k]), MAT[k]); m.receiveShadow = true; scene.add(m); }
+
+/* ---------------- móveis ---------------- */
+const wallSolids = solids.slice();
+const isWallW = (x, z) => { const px = x + CX, pz = z + CZ; return data.boxes.some(([a, b, c, d, y0, y1, k]) => k === 'wall' && px >= a - 0.02 && px <= c + 0.02 && pz >= b - 0.02 && pz <= d + 0.02); };
+const furn = furnish(scene, { P, H, isWall: isWallW });
+const tall = []; // móveis altos (armário, divisória, geladeira): tapam a vista
+for (const [a, b, c, d, h] of furn.solids) { const q = [a + CX, b + CZ, c + CX, d + CZ]; solids.push(q); if (h > 1.3) tall.push(q); }
+const ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+for (const r of [furn.root, furn.top, furn.floors]) {
+  r.traverse((o) => { if (o.isMesh) { o.castShadow = o.castShadow && !o.material.transparent; o.receiveShadow = true; } });
+  enhanceMaterials(r, { normalScale: 0.4, anisotropy: ANISO });
+}
+mergeStatic(furn.root); mergeStatic(furn.top);
+const wallHit = (x, z) => !inside(x, z) || wallSolids.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d);
+const sightHit = (x, z) => wallHit(x, z) || tall.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d);
+
+/* ---------------- caminhos livres (A* numa grade de 10 cm) ---------------- */
+const GS = 0.1, GW = Math.ceil(data.w / GS) + 1, GD = Math.ceil(data.d / GS) + 1;
+const free = new Uint8Array(GW * GD);
+{
+  const R = 0.24, ring = [[0, 0]];
+  for (let a = 0; a < 12; a++) ring.push([Math.cos(a / 12 * Math.PI * 2) * R, Math.sin(a / 12 * Math.PI * 2) * R]);
+  for (let j = 0; j < GD; j++) for (let i = 0; i < GW; i++) {
+    const x = i * GS, z = j * GS;
+    free[j * GW + i] = ring.every(([dx, dz]) => !blocked(x + dx, z + dz)) ? 1 : 0;
+  }
+}
+const cell = (x, z) => [clamp(Math.round(x / GS), 0, GW - 1), clamp(Math.round(z / GS), 0, GD - 1)];
+function nearestFree(x, z) {
+  const [ci, cj] = cell(x, z);
+  for (let r = 0; r < 30; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+    if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
+    const i = ci + di, j = cj + dj;
+    if (i >= 0 && j >= 0 && i < GW && j < GD && free[j * GW + i]) return [i, j];
+  }
+  return [ci, cj];
+}
+function findPath(ax, az, bx, bz) {
+  const [si, sj] = nearestFree(ax, az), [ti, tj] = nearestFree(bx, bz);
+  const N = GW * GD, g = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), shut = new Uint8Array(N);
+  const s = sj * GW + si, t = tj * GW + ti, h = (k) => Math.hypot(k % GW - ti, ((k / GW) | 0) - tj);
+  const heap = [[h(s), s]]; g[s] = 0;
+  const push = (f, k) => { heap.push([f, k]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  while (heap.length) {
+    const [, k] = pop(); if (shut[k]) continue; shut[k] = 1;
+    if (k === t) break;
+    const i = k % GW, j = (k / GW) | 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      if (!di && !dj) continue;
+      const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= GW || nj >= GD) continue;
+      const n = nj * GW + ni; if (!free[n] || shut[n]) continue;
+      if (di && dj && (!free[j * GW + ni] || !free[nj * GW + i])) continue; // não corta quina
+      const ng = g[k] + (di && dj ? Math.SQRT2 : 1);
+      if (ng < g[n]) { g[n] = ng; from[n] = k; push(ng + h(n), n); }
+    }
+  }
+  if (from[t] < 0 && t !== s) return null;
+  const pts = []; for (let k = t; k >= 0; k = from[k]) { pts.push([(k % GW) * GS, ((k / GW) | 0) * GS]); if (k === s) break; }
+  pts.reverse();
+  // corta os degraus da grade: mantém só os pontos necessários (linha de visada livre)
+  const clear = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.04); for (let i = 1; i < n; i++) { const [ci, cj] = cell(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n); if (!free[cj * GW + ci]) return false; } return true; };
+  const out = [[ax, az]]; let a = pts[0];
+  for (let i = 1; i < pts.length; i++) if (!clear(a, pts[i])) { a = pts[i - 1]; out.push(a); }
+  out.push([bx, bz]);
+  return out;
+}
+const isFree = (x, z) => { const [i, j] = cell(x, z); return !!free[j * GW + i]; };
 
 // sol da tarde entrando pelas janelas
 sun.position.set(-14, 22, 18); sun.target.position.set(0, 0, 0);
@@ -188,15 +274,27 @@ const overview = (side = 1) => {
   return { kind: 'over', pos: new THREE.Vector3(side * dist * 0.12, dist * 0.62, side * dist * 0.62), look: new THREE.Vector3(0, -0.5, 0) };
 };
 function roomPose(r, from) {
-  const [x0, z0, x1, z1] = r.b, m = 0.32;
-  const w = x1 - x0, d = z1 - z0;
-  const cands = [[x0 + m, z0 + m], [x1 - m, z0 + m], [x0 + m, z1 - m], [x1 - m, z1 - m]];
-  if (Math.min(w, d) < 1.3) { // sacada, banheiro estreito: fica numa ponta olhando o comprimento
-    cands.length = 0;
-    if (w < d) cands.push([(x0 + x1) / 2, z0 + m], [(x0 + x1) / 2, z1 - m]); else cands.push([x0 + m, (z0 + z1) / 2], [x1 - m, (z0 + z1) / 2]);
+  const [x0, z0, x1, z1] = r.b;
+  let cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  const diag = Math.hypot(x1 - x0, z1 - z0);
+  // o olhar vai para os móveis do cômodo (cama, sofá, cozinha), não para o canto vazio
+  const fs = solids.slice(wallSolids.length).filter(([a, b, c, d]) => (a + c) / 2 > x0 && (a + c) / 2 < x1 && (b + d) / 2 > z0 && (b + d) / 2 < z1);
+  if (fs.length) {
+    let sw = 0, sx = 0, sz = 0;
+    for (const [a, b, c, d] of fs) { const w = (c - a) * (d - b); sw += w; sx += w * (a + c) / 2; sz += w * (b + d) / 2; }
+    cx = (cx + sx / sw) / 2; cz = (cz + sz / sw) / 2;
   }
-  const [px, pz] = cands.reduce((a, c) => (Math.hypot(c[0] - from[0], c[1] - from[1]) < Math.hypot(a[0] - from[0], a[1] - from[1]) ? c : a));
-  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  // ponto livre (sem móvel nem parede) longe do centro, do lado de quem chega: vê o cômodo inteiro
+  let best = null, bs = -Infinity;
+  for (let x = x0 + 0.25; x <= x1 - 0.25; x += 0.1) for (let z = z0 + 0.25; z <= z1 - 0.25; z += 0.1) {
+    if (!isFree(x, z)) continue;
+    // o alvo (móveis) tem de estar à vista: nada de parede, divisória ou móvel alto no meio
+    const dx = cx - x, dz = cz - z, L = Math.hypot(dx, dz) || 1;
+    let ok = true; for (let t = 0.3; t < L - 0.7; t += 0.08) if (sightHit(x + dx / L * t, z + dz / L * t)) { ok = false; break; }
+    const sc = (ok ? 1 : 0) + L / diag - 0.25 * Math.hypot(x - from[0], z - from[1]) / diag;
+    if (sc > bs) { bs = sc; best = [x, z]; }
+  }
+  const [px, pz] = best || [cx, cz];
   const lx = cx + (cx - px) * 0.7, lz = cz + (cz - pz) * 0.7;
   return { kind: 'room', pos: v3(px, EYE, pz), look: v3(lx, 1.2, lz) };
 }
@@ -231,17 +329,33 @@ function applyCam() {
   camera.position.copy(cur.pos);
   camera.lookAt(cur.look);
   const inside = cur.pos.y < H - 0.05;
-  ceil.visible = inside; caps.visible = !inside;
+  ceil.visible = inside; caps.visible = !inside; furn.top.visible = inside;
   mark();
 }
+// percurso da câmera: dentro do andar, anda pelo caminho livre (portas e circulação) na altura dos
+// olhos; entre a vista de cima e um cômodo, desce/sobe na vertical sobre o cômodo (corte sem forro)
 function flyTo(pos, look, dur) {
   const p0 = cur.pos.clone(), l0 = cur.look.clone();
-  const dist = p0.distanceTo(pos);
-  const indoor = p0.y < H && pos.y < H;
-  const bump = indoor && dist > 2.2 ? Math.min(3.2, 0.9 + dist * 0.22) : 0; // sobe acima das paredes entre cômodos distantes
-  const T = calm ? 0.01 : dur ?? clamp(0.9 + dist * 0.11, 1.1, 3.2);
-  anim = { p0, l0, p1: pos.clone(), l1: look.clone(), t: 0, T, bump };
+  const in0 = p0.y < H, in1 = pos.y < H;
+  let pts = [p0, pos.clone()], walk = false;
+  if (in0 && in1) {
+    const path = findPath(p0.x + CX, p0.z + CZ, pos.x + CX, pos.z + CZ);
+    if (path) { pts = path.map(([x, z]) => v3(x, EYE, z)); pts[0] = p0; pts[pts.length - 1] = pos.clone(); walk = true; }
+  } else if (in1) pts = [p0, new THREE.Vector3(pos.x, H + 7, pos.z), new THREE.Vector3(pos.x, H - 0.3, pos.z), pos.clone()];
+  else if (in0) pts = [p0, new THREE.Vector3(p0.x, H + 7, p0.z), pos.clone()];
+  const lens = [0]; for (let i = 1; i < pts.length; i++) lens.push(lens[i - 1] + pts[i].distanceTo(pts[i - 1]));
+  const total = lens[lens.length - 1];
+  const T = calm ? 0.01 : dur ?? (walk ? clamp(0.6 + total / 1.25, 1.0, 9) : clamp(1.2 + total * 0.06, 1.6, 3.6));
+  anim = { pts, lens, total, l0, l1: look.clone(), t: 0, T, walk };
 }
+const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+function along(d, out) {
+  const { pts, lens } = anim;
+  let i = 1; while (i < lens.length - 1 && lens[i] < d) i++;
+  const seg = lens[i] - lens[i - 1] || 1;
+  return out.lerpVectors(pts[i - 1], pts[i], clamp((d - lens[i - 1]) / seg, 0, 1));
+}
+const smooth = (a, b, t) => { const x = clamp((t - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 function go(i, dur) {
   idx = (i + stops.length) % stops.length;
   const s = stops[idx];
@@ -348,7 +462,7 @@ function placeLabels() {
 function occluded(p) { // há parede entre os olhos e o rótulo? (teste 2D na planta)
   const ax = cur.pos.x + CX, az = cur.pos.z + CZ, bx = p.x + CX, bz = p.z + CZ;
   const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.08);
-  for (let i = 1; i < n - 1; i++) if (blocked(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return true;
+  for (let i = 1; i < n - 1; i++) if (wallHit(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return true;
   return false;
 }
 
@@ -393,10 +507,16 @@ function frame(now) {
   if (anim) {
     anim.t += dt / anim.T;
     const t = Math.min(1, anim.t), e = ease(t);
-    cur.pos.lerpVectors(anim.p0, anim.p1, e);
-    cur.pos.y += anim.bump * Math.sin(Math.PI * e);
-    cur.look.lerpVectors(anim.l0, anim.l1, e);
-    cur.look.y += anim.bump * 0.6 * Math.sin(Math.PI * e);
+    along(e * anim.total, cur.pos);
+    if (anim.walk && anim.total > 0.6) {
+      // olha para onde anda (um pouco à frente no caminho), saindo do olhar inicial e chegando ao final
+      along(Math.min(anim.total, e * anim.total + 1.2), _a);
+      _b.subVectors(_a, cur.pos).setY(0);
+      if (_b.lengthSq() < 1e-4) _b.subVectors(anim.l1, cur.pos).setY(0);
+      _b.normalize().multiplyScalar(2).add(cur.pos).setY(1.45);
+      _b.lerp(anim.l0, 1 - smooth(0, 0.22, t)).lerp(anim.l1, smooth(0.72, 1, t));
+      cur.look.copy(_b);
+    } else cur.look.lerpVectors(anim.l0, anim.l1, anim.walk ? e : smooth(0.35, 1, t));
     applyCam();
     if (t >= 1) { anim = null; mark(); }
   } else if (autoplay && !inPano) {
@@ -421,4 +541,4 @@ const hashAp = /^#ap(0[1-5])$/.exec(location.hash)?.[1];
 go(hashAp ? stops.findIndex((s) => s.ap === hashAp && s.first) : 0, hashAp ? 2.4 : 0.01);
 requestAnimationFrame(frame);
 requestAnimationFrame(() => $('loading').classList.remove('on'));
-window.__pj = { go, stops, get idx() { return idx; }, cur, mark, applyCam };
+window.__pj = { go, stops, get idx() { return idx; }, cur, mark, applyCam, camera, scene, solids, findPath };

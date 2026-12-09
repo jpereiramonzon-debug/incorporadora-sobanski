@@ -448,7 +448,7 @@ export const ENVS = {
       teddy(g, { x: 0.8, y: 1.73, z: -1.6, s: 0.5, color: 0xc9a27a });
       plant(g, { x: 0.4, z: -1.6, y: 1.73, h: 0.15, potR: 0.05, pot: 0xe9e4da, seed: 21 });
       // sofá-cama infantil com estofado curvo
-      const db = solid(grp(g, 0.4, 0, -1.2));
+      const db = solid(grp(g, 0.4, 0, -1.2)); db.userData.kind = 'bed';
       const up = fabric(0xebe2d2, 2);
       rbox(db, up, 1.95, 0.32, 0.92, 0.08, 0, 0, 0);
       rbox(db, up, 2.0, 0.62, 0.14, 0.07, 0, 0.1, -0.43);
@@ -822,6 +822,7 @@ const NUDGE = { 't01-estar': [[0.2, 0.55, 0.15, 0.62, 0.25]] };
 const VIEW = { 't01-sala': { pos: [2.35, 1.6, 1.5], look: [-1.7, 1.25, -1.55] } };
 for (const [id, [[w0, d0], [w1, d1]]] of Object.entries(REAL)) {
   const e = ENVS[id], build = e.build, nudge = NUDGE[id] || [];
+  e.build0 = build; // montagem original (medidas da foto), usada pelo tour do projeto
   e.build = (g) => {
     build(g);
     // ajustes finos: peças que, no cômodo real, ficam junto de outra (ex.: aparador atrás do sofá)
