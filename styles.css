@@ -868,13 +868,16 @@ body.gbox-open{overflow:hidden}
 
 /* ---------- vista da unidade: planta oficial com botões de Tour 3D por ambiente ---------- */
 .unit-plan{position:absolute;inset:0;z-index:5;background:#f3eee5;opacity:0;transition:opacity .45s ease}
-.unit-plan.on{opacity:1}
+.unit-plan.on{opacity:1;transition:opacity 1.2s ease} /* entra devagar sobre o prédio; sai rápido */
 .unit-plan.swap .up-box{opacity:0;transform:scale(.985)}
 .up-fig{position:absolute;left:var(--l,24px);right:var(--r,24px);top:var(--t,80px);bottom:var(--b,80px);margin:0;display:grid;place-items:center}
 .up-box{position:relative;transition:opacity .26s ease,transform .3s ease}
 .up-box img{display:block;width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;user-select:none}
 .up-spots{position:absolute;inset:0}
-.up-spot{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;text-decoration:none;z-index:1}
+.up-box:has(.up-spot){cursor:pointer}
+/* sem botão visível: o cômodo inteiro é o alvo; o link fica só para teclado e leitor de tela */
+.up-spot{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;opacity:0;z-index:1}
+.up-spot:focus-visible{opacity:1;outline:2px solid var(--gold);outline-offset:2px}
 .up-spot i{width:30px;height:30px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 6px rgba(201,164,92,.28),0 6px 16px rgba(60,44,16,.3);position:relative}
 .up-spot i::after{content:'';position:absolute;inset:9px 8px 9px 11px;background:#17130a;clip-path:polygon(0 0,100% 50%,0 100%)}
 .up-spot i::before{content:'';position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(201,164,92,.7);animation:upPulse 2.4s ease-out infinite}

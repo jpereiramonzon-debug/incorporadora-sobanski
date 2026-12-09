@@ -1054,7 +1054,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
         progress: (t) => {
           // a planta 2D cobre a tela antes de a maquete 3D aparecer: a transição vai do prédio direto à planta
           // (a troca para o estúdio só começa depois que a planta terminou de cobrir, mesmo se um quadro travar)
-          if (!covered && t > 0.5) { covered = true; onCover?.(); setTimeout(() => { if (!mixed) { mixed = true; fadeMix(1, 600); } }, onCover ? 520 : 0); }
+          if (!covered && t > 0.35) { covered = true; onCover?.(); setTimeout(() => { if (!mixed) { mixed = true; fadeMix(1, 600); } }, onCover ? 1300 : 0); }
         },
         done: () => {
           let told = false;

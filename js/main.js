@@ -319,6 +319,17 @@ function fitPlan() {
   box.style.width = `${w}px`; box.style.height = `${w / ar}px`;
 }
 $('upImg').addEventListener('load', fitPlan);
+// sem botões na planta: tocar num cômodo abre o tour do ambiente mais próximo do toque
+$('upBox').addEventListener('click', (e) => {
+  if (e.target.closest('.up-spot')) return;
+  const r = e.currentTarget.getBoundingClientRect(), px = ((e.clientX - r.left) / r.width) * 100, py = ((e.clientY - r.top) / r.height) * 100;
+  let best = null, bd = Infinity;
+  for (const a of e.currentTarget.querySelectorAll('.up-spot')) {
+    const d = Math.hypot((+a.dataset.x - px) * r.width, (+a.dataset.y - py) * r.height) / 100;
+    if (d < bd) { bd = d; best = a; }
+  }
+  if (best && bd < Math.max(r.width, r.height) * 0.4) location.href = best.href;
+});
 function renderPlan(id) {
   const [pid, spots] = PLAN_SPOTS[id.slice(1)], m = unitInfo(id).m;
   const img = $('upImg');
@@ -326,7 +337,7 @@ function renderPlan(id) {
   img.sizes = '(max-width:860px) 90vw, 50vw';
   img.src = best(`assets/plan-${pid}.webp`);
   img.alt = `Planta oficial do ${m.name}`;
-  $('upSpots').innerHTML = spots.map(([x, y, n, shot]) => `<a class="up-spot" href="tour.html#${shot}" style="left:${x}%;top:${y}%" aria-label="${n}: tour 3D" title="${n}"><i aria-hidden="true"></i></a>`).join('');
+  $('upSpots').innerHTML = spots.map(([x, y, n, shot]) => `<a class="up-spot" href="tour.html#${shot}" style="left:${x}%;top:${y}%" aria-label="${n}: tour 3D" data-x="${x}" data-y="${y}"></a>`).join('');
   unitPlan.querySelector('.up-hint').textContent = spots.length ? 'Toque num ambiente para visitar em 3D' : 'Tour 3D deste apartamento em preparação';
 }
 const reveal = (el) => { el.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on'))); };
