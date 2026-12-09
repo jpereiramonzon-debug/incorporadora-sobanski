@@ -27,7 +27,7 @@ async function build() {
   // ---------- JavaScript ----------
   const js = await esbuild.build({
     absWorkingDir: ROOT,
-    entryPoints: { site: 'js/main.js', tour: 'js/tour/player.js' },
+    entryPoints: { site: 'js/main.js', tour: 'js/tour/player.js', projeto: 'js/projeto/viewer.js' },
     bundle: true,
     splitting: true,
     format: 'esm',
@@ -60,7 +60,7 @@ async function build() {
 
   // ---------- CSS (minificado, mantém os caminhos de fontes/imagens) ----------
   const css = {};
-  for (const f of ['styles.css', 'tour.css']) {
+  for (const f of ['styles.css', 'tour.css', 'projeto.css']) {
     const { code } = await esbuild.transform(readFileSync(join(ROOT, f), 'utf8'), { loader: 'css', minify: true, target: ['chrome100', 'safari15', 'firefox100'] });
     const name = f.replace('.css', `-${hash(code)}.css`);
     writeFileSync(join(OUT, name), code);
@@ -78,7 +78,7 @@ async function build() {
       .replace(/<!--[^>]*baixa o 3D[^>]*-->\n?/g, '')
       .replace(/<link rel="modulepreload"[^>]*>\n?/g, '')
       .replace(/<script[^>]*src="(vendor|js)\/[^"]*"[^>]*><\/script>\n?/g, '')
-      .replace(/<link rel="stylesheet" href="(styles|tour)\.css[^"]*">/g, (_, n) => `<link rel="stylesheet" href="${css[`${n}.css`]}">`);
+      .replace(/<link rel="stylesheet" href="(styles|tour|projeto)\.css[^"]*">/g, (_, n) => `<link rel="stylesheet" href="${css[`${n}.css`]}">`);
     const head = `${meta}${preloads}\n<script type="module" src="${rel(entry)}"></script>\n`;
     h = h.replace('</head>', `${head}</head>`);
     writeFileSync(join(OUT, file), h);
@@ -93,12 +93,15 @@ async function build() {
     meta: `<meta name="sb-3d" content="${buildingPre.map(rel).join(',')}">\n<meta name="sb-tour" content="${tourPre.map(rel).join(',')}">\n`,
   });
   page('tour.html', { entry: tour, preloads: pre(tourPre) });
+  const projeto = entryOf('js/projeto/viewer.js');
+  page('projeto.html', { entry: projeto, preloads: pre([projeto, ...staticDeps(projeto)]) });
 
   // ---------- cabeçalhos de cache para Cloudflare Pages (mesmas regras do vercel.json) ----------
   writeFileSync(join(OUT, '_headers'), [
     '/js/*', '  Cache-Control: public, max-age=31536000, immutable',
     '/styles-*', '  Cache-Control: public, max-age=31536000, immutable',
     '/tour-*', '  Cache-Control: public, max-age=31536000, immutable',
+    '/projeto-*', '  Cache-Control: public, max-age=31536000, immutable',
     '/assets/*', '  Cache-Control: public, max-age=0, must-revalidate',
     '/assets/fonts/*', '  ! Cache-Control', '  Cache-Control: public, max-age=31536000, immutable', '',
   ].join('\n'));

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tour pelo projeto · Edifício Santa Ana</title>
+<meta name="description" content="Percorra em 3D o pavimento tipo do Edifício Santa Ana, montado a partir da planta do projeto arquitetônico: paredes, portas e janelas com as medidas reais e pé-direito de 2,80 m.">
+<meta name="theme-color" content="#0e1014">
+<link rel="preload" href="assets/fonts/cinzel-normal-latin-8vIJ7ww63m.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/jost-normal-latin-92zatBhPNq.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="projeto.css">
+</head>
+<body class="pj">
+
+<header class="pj-top">
+  <a class="pj-back" href="index.html" aria-label="Voltar ao site do Edifício Santa Ana">&#8249; <span class="brand">SOBANSKI</span></a>
+  <div class="pj-title"><small>Tour pelo projeto</small><b>Pavimento tipo</b></div>
+  <button type="button" class="pj-info-btn" id="infoBtn" aria-controls="info" aria-expanded="false">Sobre o modelo</button>
+</header>
+
+<main class="pj-stage" id="stage">
+  <div class="pj-labels" id="labels" aria-hidden="true"></div>
+
+  <nav class="pj-aps" id="aps" aria-label="Apartamentos"></nav>
+
+  <section class="pj-panel" aria-live="polite">
+    <button type="button" class="pj-step" id="prev" aria-label="Ponto anterior">&#8249;</button>
+    <div class="pj-now">
+      <small id="nowGroup"></small>
+      <b id="nowTitle"></b>
+      <span id="nowSub"></span>
+    </div>
+    <button type="button" class="pj-step" id="next" aria-label="Próximo ponto">&#8250;</button>
+    <button type="button" class="pj-play" id="play" aria-pressed="false"><span class="on">Pausar</span><span class="off">Percurso automático</span></button>
+    <button type="button" class="pj-360" id="pano" hidden>Ver 360° real</button>
+  </section>
+
+  <p class="pj-help"><span class="fine">Arraste para olhar · clique no chão para andar · setas do teclado para trocar de ponto</span><span class="coarse">Arraste para olhar · toque no chão para andar</span></p>
+
+  <div class="pj-pano" id="panoBox" hidden>
+    <p><b id="panoTitle"></b><small>Imagem 360° do projeto de interiores · arraste para olhar</small></p>
+    <button type="button" id="panoX" class="pj-step" aria-label="Fechar 360°">&times;</button>
+  </div>
+
+  <aside class="pj-info" id="info" hidden>
+    <button type="button" id="infoX" class="pj-step" aria-label="Fechar">&times;</button>
+    <h2>Como este modelo foi feito</h2>
+    <p>Paredes, portas e janelas saem da planta do <b>projeto arquitetônico</b> (pavimento tipo, prancha 1, escala 1:75). Cada parede está na posição das cotas do desenho; as janelas seguem o quadro de esquadrias (largura, altura e peitoril), e as portas têm 2,10 m de altura.</p>
+    <ul>
+      <li>Pé-direito: <b>2,80 m</b>, confirmado pela incorporadora. Ele não aparece na planta.</li>
+      <li>Nomes e áreas dos cômodos estão escritos como na planta.</li>
+      <li>Pisos e paredes têm acabamento neutro. Onde há imagem 360° do projeto de interiores, ela abre no botão <b>Ver 360° real</b>.</li>
+      <li>Móveis não foram modelados, para não inventar o que não está no projeto.</li>
+    </ul>
+    <p class="pj-fine">Modelo ilustrativo para visualização. Valem o projeto aprovado e o memorial descritivo.</p>
+  </aside>
+
+  <div class="pj-loading on" id="loading"><span>Montando o pavimento</span></div>
+  <noscript><p class="pj-noscript">Ative o JavaScript para ver o projeto em 3D.</p></noscript>
+</main>
+
+<script type="module" src="js/projeto/viewer.js"></script>
+</body>
+</html>
