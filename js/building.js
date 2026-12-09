@@ -1037,7 +1037,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     zoomReset() { if (mode === 'studio') { setZoom(1); goal.pol = 0.9; } },
     // clique numa unidade: orbita e aproxima até ela, dissolve o prédio no estúdio claro e
     // revela a planta 3D da unidade no mesmo lugar; onStudio avisa a hora de mostrar o cartão
-    focusUnit(id, { onStudio } = {}) {
+    focusUnit(id, { onStudio, onCover } = {}) {
       if (mode === 'fly') return false;
       if (mode === 'studio') return this.switchUnit(id, { onStudio });
       hovered = null; paint(); onHover(null);
@@ -1048,10 +1048,14 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
       unit = id; mode = 'fly';
       for (const o of apts.values()) if (o !== a) setOpacity(o, 0);
       place(a, id); setOpacity(a, 1);
-      let mixed = false; mixBack = 0;
+      let mixed = false, covered = false; mixBack = 0;
       fly(approachPose(id), 1500, {
         radLate: true,
-        progress: (t) => { if (!mixed && t > 0.72) { mixed = true; fadeMix(1, 600); } },
+        progress: (t) => {
+          // a planta 2D cobre a tela antes de a maquete 3D aparecer: a transição vai do prédio direto à planta
+          // (a troca para o estúdio só começa depois que a planta terminou de cobrir, mesmo se um quadro travar)
+          if (!covered && t > 0.5) { covered = true; onCover?.(); setTimeout(() => { if (!mixed) { mixed = true; fadeMix(1, 600); } }, onCover ? 520 : 0); }
+        },
         done: () => {
           let told = false;
           fly(studioPose(id), 800, {

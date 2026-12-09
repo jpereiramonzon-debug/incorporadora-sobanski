@@ -326,7 +326,7 @@ function renderPlan(id) {
   img.sizes = '(max-width:860px) 90vw, 50vw';
   img.src = best(`assets/plan-${pid}.webp`);
   img.alt = `Planta oficial do ${m.name}`;
-  $('upSpots').innerHTML = spots.map(([x, y, n, shot]) => `<a class="up-spot" href="tour.html#${shot}" style="left:${x}%;top:${y}%"><i aria-hidden="true"></i><span>${n}<small>Tour 3D</small></span></a>`).join('');
+  $('upSpots').innerHTML = spots.map(([x, y, n, shot]) => `<a class="up-spot" href="tour.html#${shot}" style="left:${x}%;top:${y}%" aria-label="${n}: tour 3D" title="${n}"><i aria-hidden="true"></i></a>`).join('');
   unitPlan.querySelector('.up-hint').textContent = spots.length ? 'Toque num ambiente para visitar em 3D' : 'Tour 3D deste apartamento em preparação';
 }
 const reveal = (el) => { el.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on'))); };
@@ -355,7 +355,7 @@ function enterUnit(id) {
   UNIT_UI.forEach((el) => { el.hidden = false; });
   measureSafe();
   // voo até a unidade; o cartão entra quando a câmera assenta no estúdio
-  if (!viewer.focusUnit(id, { onStudio: () => UNIT_UI.forEach(reveal) })) { unitId = null; UNIT_UI.forEach((el) => { el.hidden = true; }); return; }
+  if (!viewer.focusUnit(id, { onCover: () => reveal(unitPlan), onStudio: () => UNIT_UI.forEach(reveal) })) { unitId = null; UNIT_UI.forEach((el) => { el.hidden = true; }); return; }
   tip.classList.remove('on'); tip.dataset.cur = ''; window.SobanskiCursor?.set('');
   if (scrollY > 2) (window.__lenis ? window.__lenis.scrollTo(0, { duration: 0.8 }) : scrollTo({ top: 0, behavior: 'smooth' }));
   lockScroll(true);
