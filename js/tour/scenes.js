@@ -670,7 +670,8 @@ export const ENVS = {
         const XW = -3.4, XE = -2.0, ZN = -2.6, ZF = 1.5, YB = -3.2, wm = paint(0xf2eee7), xc = (XW + XE) / 2, rr = 0.175, rn = 0.28, top = 0.6;
         plane(g, wm, ZF - ZN, H - YB, XW, (H + YB) / 2, (ZN + ZF) / 2, { ry: Math.PI / 2 });
         plane(g, wm, XE - XW, H - YB, xc, (H + YB) / 2, ZN);
-        box(g, wm, 0.1, -YB, top - ZN, XE + 0.05, YB, (ZN + top) / 2);
+        // parede fina (8 cm) entre a escada que desce e a que sobe, do fundo do poço até o teto
+        box(g, wm, 0.08, H - YB, top - ZN, XE - 0.04, YB, (ZN + top) / 2, { solid: true });
         plane(g, paint(0xf7f5f1), XE - XW, ZF - ZN, xc, H, (ZN + ZF) / 2, { rx: Math.PI / 2 });
         const fl = plane(g, M(0xffffff, { map: rep(TX.encaustic(), (XE - XW) / 0.8, (ZF - top) / 0.8), roughness: 0.35 }), XE - XW, ZF - top, xc, 0.001, (top + ZF) / 2, { rx: -Math.PI / 2 });
         fl.userData.floor = true;
@@ -684,10 +685,10 @@ export const ENVS = {
         const zl = top - n * rn;
         box(g, st, XE - XW, 0.2, zl - ZN, xc, -n * rr - 0.2, (zl + ZN) / 2);
         plane(g, st, XE - XW, ZF - ZN, xc, YB + 0.01, (ZN + ZF) / 2, { rx: -Math.PI / 2 });
-        // corrimão na parede e guarda-corpo em metal preto no lado da outra escada
+        // corrimãos pretos presos nas duas paredes
         const L = Math.hypot(n * rn, n * rr), ang = Math.atan2(rr, rn), ym = -n * rr / 2 + 0.9, zm = top - n * rn / 2;
-        for (const x of [XW + 0.06, XE - 0.06]) { const r = box(g, blackMetal(), 0.04, 0.04, L + 0.3, x, 0, zm, { cast: false }); r.position.y = ym; r.rotation.x = -ang; }
-        for (let k = 0; k <= n; k += 3) box(g, blackMetal(), 0.025, 0.9, 0.025, XE - 0.06, -k * rr, top - k * rn + 0.05, { cast: false });
+        for (const x of [XW + 0.06, XE - 0.14]) { const r = box(g, blackMetal(), 0.04, 0.04, L + 0.3, x, 0, zm, { cast: false }); r.position.y = ym; r.rotation.x = -ang; }
+        for (let k = 1; k < n; k += 3) for (const [x, w] of [[XW + 0.03, 0.06], [XE - 0.11, 0.06]]) box(g, blackMetal(), w, 0.02, 0.02, x, -k * rr + 0.88, top - k * rn, { cast: false });
         const sl = new THREE.PointLight(0xffd29a, 4, 4.5, 2); sl.position.set(xc, -0.4, -0.9); g.add(sl);
         // fachada: vitrine em arco do lado da escada e pilar branco
         const fr2 = blackMetal();
