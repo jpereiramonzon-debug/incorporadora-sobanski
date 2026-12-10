@@ -5,6 +5,7 @@
 // interiores e o mobiliário desenhado no PDF (js/projeto/furnish.js); onde há 360°, ela abre por cima.
 // A câmera anda pelo caminho livre (portas e circulação), sem atravessar paredes nem móveis.
 import * as THREE from 'three';
+import { brandSky } from '../brandsky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { furnish } from './furnish.js';
@@ -49,7 +50,7 @@ canvas.setAttribute('aria-label', 'Pavimento tipo em 3D. Arraste para olhar; set
 stage.prepend(canvas);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xdfe5e8);
+scene.background = brandSky('plain'); // fundo com a marca Sobanski no horizonte
 scene.fog = new THREE.Fog(0xdfe5e8, 40, 140);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -65,6 +66,7 @@ scene.add(sun, sun.target);
 
 let dirty = true;
 const mark = () => { dirty = true; };
+brandSky.onUpdate = mark; // a letra do site carregou: redesenha o fundo
 
 /* ---------------- modelo ---------------- */
 const data = await fetch('assets/projeto-tipo.json').then((r) => r.json());

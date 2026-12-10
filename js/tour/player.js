@@ -1,5 +1,6 @@
 // Player 3D em primeira pessoa dos ambientes do Edifício Santa Ana.
 import * as THREE from 'three';
+import { brandSky } from '../brandsky.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
@@ -60,9 +61,10 @@ sun.castShadow = true;
 sun.shadow.mapSize.setScalar(2048); // sombra calculada uma vez por ambiente: pode ser nítida também no celular
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 scene.add(hemi, sun, sun.target);
-const sky = TX.sky();
+const sky = brandSky('light'), skyDark = brandSky('dark'); // céu com a marca Sobanski no horizonte
 
 let dirty = true; // só desenha quando algo muda na tela
+brandSky.onUpdate = () => { dirty = true; }; // a letra do site carregou: redesenha o céu
 
 // quadro refinado: quando a câmera para, o quadro é refeito com oclusão de ambiente (GTAO)
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: modest ? 2 : 4 }));
@@ -213,7 +215,7 @@ async function loadEnv(id) {
   group.updateMatrixWorld(true);
 
   const out = !!env.outdoor;
-  scene.background = out ? sky : new THREE.Color(0x15161a);
+  scene.background = out ? sky : skyDark;
   scene.environmentIntensity = out ? 0.85 : 0.75;
   const k = env.lightK ?? 1;
   scene.environmentIntensity *= k;
