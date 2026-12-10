@@ -590,7 +590,7 @@ html.lenis,html.lenis body{height:auto}
 
 /* 3. galeria de interiores */
 .gallery-x{position:relative;background:var(--ink);color:#fff}
-.g-pin{height:100vh;height:100svh;display:flex;flex-direction:column;justify-content:center;justify-content:safe center;gap:clamp(18px,3vh,32px);overflow:hidden;padding-top:64px}
+.g-pin{height:100vh;height:100svh;display:flex;flex-direction:column;justify-content:center;gap:clamp(18px,3vh,32px);overflow:hidden;padding-top:64px}
 .g-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 28px;padding:0 clamp(20px,5vw,72px)}
 .g-head .eyebrow{flex-basis:100%;margin:0}
 .g-head h2{margin:0;font-size:clamp(1.8rem,3.6vw,3rem)}
@@ -848,7 +848,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden;overscroll-behavior:none}
 .pc-btn:hover,.pc-btn:focus-visible{background:var(--gold);color:#17130a;border-color:var(--gold)}
 .pc-btn.off{opacity:.45;cursor:default;pointer-events:none}
 /* a moldura da planta encolhe na altura para o título e os botões caberem em telas baixas (notebook) */
-@media (min-width:861px){.plans-x .g-media{aspect-ratio:auto;height:min(42.5vw,77.5vh,calc(100vh - 410px));height:min(42.5vw,77.5svh,calc(100svh - 410px));min-height:180px}}
+@media (min-width:861px){.plans-x .g-pin{justify-content:safe center}.plans-x .g-media{aspect-ratio:auto;height:min(42.5vw,77.5vh,calc(100vh - 410px));height:min(42.5vw,77.5svh,calc(100svh - 410px));min-height:180px}}
 @media (max-width:860px){.plans-x .g-slide{width:100%}.plans-x .g-media{aspect-ratio:1/1;--pp:12px}.plans-x .g-media:hover img{scale:1}}
 /* celular: as plantas também andam para o lado ao rolar (seção fixa na tela, como no computador) */
 @media (max-width:860px){
