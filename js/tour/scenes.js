@@ -823,90 +823,34 @@ export const ENVS = {
   /* ------------------------------------------------ Garagem
      Medidas das plantas do térreo e do subsolo (projeto arquitetônico, prancha 01). */
   garagem: {
+    // a garagem é o próprio modelo 3D do prédio (o mesmo da página inicial): arcos, portão de ferro,
+    // muro, entrada do edifício e o prédio por cima, exatamente como no projeto
     name: 'Garagem', group: G2, h: 3.0, outdoor: 'sky', lightK: 0.9,
-    bounds: [-16.6, 9.4, -4.4, 4.8], sun: [5, 9, 12],
-    build(g) {
-      const H = 3.0, X0 = -18, X1 = 10, ZB = -5, ZC = 2.6, conc = M(0xffffff, { map: rep(TX.concrete('#b7b3ab'), 9, 4), roughness: 0.92 });
-      // piso de concreto (área coberta) e área descoberta em piso intertravado
-      const fl = plane(g, M(0xffffff, { map: rep(TX.concrete('#a9a59d'), 10, 3), roughness: 0.85, bumpMap: rep(TX.noise(), 30, 10), bumpScale: 0.3 }), X1 - X0, ZC - ZB, (X0 + X1) / 2, 0, (ZB + ZC) / 2, { rx: -Math.PI / 2 });
-      fl.userData.floor = true;
-      ground(g, { w: X1 - X0, d: 2.7, x: (X0 + X1) / 2, z: 3.95, kind: 'pavers' });
-      ground(g, { w: 60, d: 30, z: 18, kind: 'conc' }).position.y = -0.004;
-      // laje da projeção coberta, viga de borda e paredes
-      plane(g, conc, X1 - X0, ZC - ZB, (X0 + X1) / 2, H, (ZB + ZC) / 2, { rx: Math.PI / 2 });
-      box(g, conc, X1 - X0, 0.45, 0.25, (X0 + X1) / 2, H - 0.45, ZC);
-      box(g, conc, X1 - X0, 0.3, 0.25, (X0 + X1) / 2, H, ZC);
-      const wall = M(0xffffff, { map: rep(TX.concrete('#e7e3dc'), 8, 1.5), roughness: 0.9 }), band = M(0x8e8b86, { roughness: 0.8 }), yel = M(0xe3b62b, { roughness: 0.6 });
-      box(g, wall, X1 - X0, H, 0.2, (X0 + X1) / 2, 0, ZB - 0.1);
-      plane(g, band, X1 - X0, 1.0, (X0 + X1) / 2, 0.5, ZB + 0.005);
-      plane(g, yel, X1 - X0, 0.12, (X0 + X1) / 2, 1.06, ZB + 0.006);
-      for (const x of [X0, X1]) box(g, wall, 0.2, H, ZC - ZB, x, 0, (ZB + ZC) / 2);
-      // vagas: faixas brancas, números e batentes (larguras da planta)
-      const line = M(0xf1efe9, { roughness: 0.7 }), stop = M(0xd8d4cc, { map: rep(TX.concrete('#d0ccc4'), 0.5), roughness: 0.9 });
-      const vagas = [['04', -15, -12.5], ['05', -12.5, -10], ['06', -10, -7.5], ['07', -7.5, -5], ['08', -5, -2.75], ['09', -2.75, -0.5], ['10', 4.65, 7.15], ['11', 7.15, 9.8]];
-      for (const [n, a, b] of vagas) {
-        for (const x of [a, b]) box(g, line, 0.08, 0.004, 4.6, x, 0, -2.7, { cast: false });
-        plane(g, M(0xffffff, { map: label(n, { fg: '#f1efe9', bg: null, font: 'bold 120px sans-serif' }), transparent: true, roughness: 0.7 }), 0.7, 0.45, (a + b) / 2, 0.006, -0.9, { rx: -Math.PI / 2 });
-        box(g, stop, 1.4, 0.12, 0.15, (a + b) / 2, 0, -4.45);
-        plane(g, M(0xffffff, { map: label('VAGA ' + n, { fg: '#2b2b2d', bg: '#e3b62b' }), roughness: 0.6 }), 0.6, 0.2, (a + b) / 2, 1.5, ZB + 0.01);
-      }
-      box(g, line, X1 - X0, 0.004, 0.08, (X0 + X1) / 2, 0, -0.4, { cast: false });
-      // pilares
-      const pil = M(0xffffff, { map: rep(TX.concrete('#d6d2ca'), 0.3, 1.5), roughness: 0.85 });
-      for (const [x, z] of [[-15, 0.15], [-10, 0.15], [-5, 0.15], [9.6, 0.15], [-15, 2.45], [-10, 2.45], [-5, 2.45], [-0.4, 2.45], [4.6, 2.45], [9.6, 2.45]]) {
-        box(g, pil, 0.3, H, 0.3, x, 0, z, { solid: true });
-        box(g, yel, 0.31, 0.12, 0.31, x, 0.6, z, { cast: false });
-        box(g, band, 0.31, 0.5, 0.31, x, 0, z, { cast: false });
-      }
-      // núcleo: recepção com vitrine, escada e elevador (fundo à direita)
-      const core = M(0xffffff, { map: rep(TX.concrete('#ece8e1'), 2, 1.5), roughness: 0.9 });
-      box(g, core, 0.2, H, 3.6, -0.4, 0, -3.2, { solid: true });
-      box(g, core, 0.2, H, 3.6, 4.5, 0, -3.2, { solid: true });
-      box(g, core, 0.35, H, 0.2, 2.75, 0, -1.4, { solid: true });
-      box(g, core, 0.7, H, 0.2, 4.15, 0, -1.4, { solid: true });
-      box(g, core, 4.9, H - 2.3, 0.2, 2.05, 2.3, -1.4);
-      const fr = blackMetal();
-      plane(g, glass(), 3.0, 2.3, 1.07, 1.15, -1.4);
-      for (const x of [-0.3, 0.75, 1.8, 2.55]) box(g, fr, 0.05, 2.3, 0.06, x, 0, -1.4, { cast: false });
-      box(g, fr, 3.0, 0.05, 0.06, 1.07, 2.27, -1.4, { cast: false });
-      // porta de vidro da entrada do edifício
-      const dr = grp(g, 3.35, 0, -1.4);
-      plane(dr, glass({ opacity: 0.25 }), 0.86, 2.2, 0, 1.1, 0);
-      for (const s of [-1, 1]) box(dr, fr, 0.05, 2.2, 0.06, s * 0.43, 0, 0, { cast: false });
-      box(dr, fr, 0.9, 0.05, 0.06, 0, 2.18, 0, { cast: false });
-      box(dr, metal(0xc9cbcd, 0.25), 0.03, 0.8, 0.03, 0.3, 0.7, 0.06, { cast: false });
-      box(g, M(0x2b2b2d, { roughness: 0.5 }), 1.6, 0.08, 0.9, 3.35, 2.42, -0.95);
-      plane(g, M(0xffffff, { map: label('EDIFÍCIO SANTA ANA', { fg: '#c9a45c', bg: '#1b1b1d', font: '500 64px serif' }), roughness: 0.5 }), 1.5, 0.2, 2.05, 2.62, -1.29);
-      // interior da recepção visto pela vitrine
-      plane(g, porcelainFloor(4.7, 3.4, '#e7e2d9'), 4.7, 3.4, 2.05, 0.003, -3.2, { rx: -Math.PI / 2 });
-      slats(g, { w: 2.9, h: H, x: 1.05, z: -4.88, wood: '#a97a50', back: M(0x4a3a2c, { roughness: 0.9 }) });
-      bench(g, { x: 1.05, z: -4.4, w: 1.6 });
-      plant(g, { x: -0.05, z: -4.55, h: 1.5, potR: 0.2, pot: 0x2f2f30, seed: 21 });
-      pendant(g, { x: 1.05, z: -3.0, y: 2.05, ceil: H, light: 2.0 });
-      plane(g, paint(0xf3efe8), 4.7, 3.4, 2.05, H - 0.01, -3.2, { rx: Math.PI / 2 });
-      // percurso acessível da calçada até a porta e muro/portões da frente
-      ground(g, { w: 1.0, d: 6.3, x: 3.35, z: 1.75, kind: 'pavers' }).position.y = 0.005;
-      for (const z of [-1.2, 4.9]) box(g, M(0xc6533f, { roughness: 0.8 }), 1.0, 0.006, 0.4, 3.35, 0, z, { cast: false });
-      wallBlock(g, { w: 6.0, h: 1.1, x: 7.0, z: 5.3, color: '#d8d3ca' });
-      const gate = grp(g, -7.6, 0, 5.3), gb = [];
-      for (let i = 0; i < 120; i++) gb.push([0.04, 1.9, 0.04, -10.3 + i * 0.172, 0, 0]);
-      boxes(gate, fr, gb);
-      for (const y of [0.05, 1.85]) box(gate, fr, 20.7, 0.06, 0.06, 0, y, 0);
-      for (const [x, z, s] of [[-12, 11, 1.3], [-4, 12, 1.5], [6, 10, 1.2], [14, 12, 1.4]]) tree(g, x, z, s);
-      // luminárias lineares de LED no teto
-      const led = glow(0xf4f6ff, 3.2), lt = [];
-      for (let x = -16.5; x < 9.5; x += 3.2) for (const z of [-3.0, 1.2]) if (x < -1 || x > 4.6 || z > 0) lt.push([1.2, 0.04, 0.12, x, H - 0.05, z]);
-      boxes(g, led, lt, { cast: false });
-      for (const [x, z] of [[-9, -1.5], [6.5, -1.5]]) { const L = new THREE.PointLight(0xf1f3ff, 6, 12, 2); L.position.set(x, H - 0.3, z); g.add(L); }
-      // depósito e bicicletário à direita
-      door(g, { x: 9.89, z: -2.6, ry: -Math.PI / 2, w: 0.9, color: 0x8d8a84 });
-      plane(g, M(0xffffff, { map: label('DEPÓSITO · BICICLETÁRIO', { fg: '#2b2b2d', bg: '#e3b62b' }), roughness: 0.6 }), 1.3, 0.2, 9.89, 2.4, -2.6, { ry: -Math.PI / 2 });
+    bounds: [-4.6, 4.5, -14.4, 19.5], sun: [9, 16, 12],
+    async build(g) {
+      const { loadPredio } = await import('../predio.js');
+      // acabamentos da fachada (os mesmos da página inicial, em tons de dia) pelo nome do material
+      const tone = { Color_M02: 0x8b857d, __Color_M01_1: 0xe4ded4, Color_M01: 0xe4ded4, Color_M08: 0x5d5852, __Color_009_5: 0x5d5852, __Color_G01_1: 0xf1efe9, Color_F08: 0xf1efe9 }; // faixas das vagas em branco
+      const made = {};
+      const model = await loadPredio('assets/predio.glb', {
+        onMaterial(m) {
+          if (tone[m.name] != null) return (made[m.name] ??= M(tone[m.name], { roughness: 0.88, bumpMap: rep(TX.noise(), 6), bumpScale: 0.3 }));
+          if (/vidro|glass/i.test(m.name) && m.name !== 'bloco_de_vidro_2') return (made.glass ??= glass({ opacity: 0.28 }));
+          if (m.name === 'guarda-corpo') { m.side = THREE.DoubleSide; m.alphaTest = 0.5; m.transparent = false; }
+          return m;
+        },
+      });
+      g.add(model);
+      // piso da garagem e do hall clicáveis para andar
+      model.traverse((o) => { if (o.isMesh && /Polished_Concrete_New|Captura_de_tela/.test(o.material.name)) o.userData.floor = true; });
+      // luz das luminárias do teto da garagem
+      for (const z of [-11, -5, 1, 7, 13]) { const L = new THREE.PointLight(0xfff2e0, 5, 9, 2); L.position.set(2.4, 2.6, z); g.add(L); }
+      const hl = new THREE.PointLight(0xffe2b0, 4, 6, 2); hl.position.set(-2.4, 2.4, -3.4); g.add(hl);
     },
     pois: [
-      { p: [3.35, 1.7, -1.3], t: 'Entrada do edifício', d: 'Recepção com porta de vidro e acesso ao elevador.', go: 'hall-a' },
-      { p: [-3.9, 1.3, -2.6], t: 'Vagas cobertas', d: 'Garagem no térreo com vagas cobertas e parcialmente cobertas, todas numeradas.' },
-      { p: [3.35, 0.5, 2.2], t: 'Percurso acessível', d: 'Caminho contínuo da calçada até a entrada do edifício, conforme a NBR 9050.' },
-      { p: [9.8, 1.6, -2.6], t: 'Depósito e bicicletário', d: 'Depósito, bicicletário e central de gás junto à garagem.' },
+      { p: [-0.2, 1.6, -3.4], t: 'Entrada do edifício', d: 'Hall de entrada com elevador e escada.', go: 'hall-a' },
+      { p: [3.6, 1.3, 6], t: 'Vagas cobertas', d: 'Garagem no térreo, sob o prédio, com vagas demarcadas.' },
+      { p: [0.5, 1.4, 20.6], t: 'Portão de entrada', d: 'Portão em ferro trabalhado para os carros e portão de pedestres ao lado.' },
     ],
   },
 };
@@ -939,8 +883,9 @@ export const SHOTS = [
   { id: 'pet-banho', env: 'pet-banho', photo: 'assets/social-pet-banho.webp', title: 'Pet banho', sub: 'Cuba em granito com ducha', pos: [0.35, 1.45, 0.9], look: [0, 1.0, -1.2] },
   { id: 'kids-a', env: 'kids', photo: 'assets/social-kids-a.webp', title: 'Área kids', sub: 'Cavalinho e gira-gira', pos: [-0.5, 1.3, 2.4], look: [0.6, 0.6, -3.5] },
   { id: 'kids-b', env: 'kids', photo: 'assets/social-kids-b.webp', title: 'Área kids, jardim', sub: 'Jardim vertical e piso intertravado', pos: [-0.9, 1.5, 3.6], look: [0.9, 0.9, -3.6] },
-  { id: 'garagem-a', env: 'garagem', thumb: 'assets/thumbs/garagem-a.webp', title: 'Garagem', sub: 'Térreo · percurso até a entrada do edifício', pos: [3.35, 1.6, 4.6], look: [1.6, 1.3, -4.5] },
-  { id: 'garagem-b', env: 'garagem', thumb: 'assets/thumbs/garagem-b.webp', title: 'Garagem, vagas', sub: 'Térreo · vagas cobertas numeradas', pos: [-16.3, 1.6, 2.2], look: [-4, 1.05, -2.8] },
+  { id: 'garagem-a', env: 'garagem', thumb: 'assets/thumbs/garagem-a.webp', title: 'Garagem', sub: 'Térreo · do portão, com o prédio por cima', pos: [2.2, 1.6, 18.8], look: [0.5, 4.2, 0] },
+  { id: 'garagem-b', env: 'garagem', thumb: 'assets/thumbs/garagem-b.webp', title: 'Garagem, vagas e arcos', sub: 'Térreo · vista para o portão', pos: [2.4, 1.6, -9], look: [1.6, 1.6, 20] },
+  { id: 'garagem-c', env: 'garagem', thumb: 'assets/thumbs/garagem-c.webp', title: 'Garagem, entrada do edifício', sub: 'Térreo · acesso ao hall', pos: [3.9, 1.6, -8.5], look: [-1.5, 1.2, -2.2] },
 ];
 
 /* ---------------- medidas reais das plantas oficiais ----------------

@@ -210,7 +210,7 @@ async function loadEnv(id) {
   if (group) { scene.remove(group); disposeGroup(group); }
   env = ENVS[id]; envId = id;
   group = new THREE.Group();
-  env.build(group);
+  await env.build(group); // a garagem carrega o modelo real do prédio (assíncrono)
   scene.add(group);
   group.updateMatrixWorld(true);
 
