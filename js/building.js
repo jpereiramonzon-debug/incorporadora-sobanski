@@ -119,13 +119,41 @@ const windowTex = (lit, tall, seed) => tex(320, tall ? 576 : 416, (g, W2, H2) =>
   g.fillRect(0, h * (tall ? 0.2 : 0.3) - 2.5, w, 5);
 });
 
-const railTex = () => tex(1024, 320, (g, W2, H2) => {
-  g.scale(2, 2); const w = W2 / 2, h = H2 / 2;
-  g.strokeStyle = '#0b0b0c'; g.fillStyle = '#0b0b0c';
-  g.fillRect(0, 0, w, 9); g.fillRect(0, 44, w, 5); g.fillRect(0, h - 8, w, 8);
-  for (let x = 4; x < w; x += 16) g.fillRect(x, 0, 4, h);
-  g.lineWidth = 3;
-  for (let x = 14; x < w; x += 32) { g.beginPath(); g.arc(x + 8, 27, 11, 0, Math.PI * 2); g.stroke(); }
+// ferro trabalhado das varandas como nas imagens oficiais: faixas de argolas em cima e embaixo,
+// balaústres e, a cada módulo, um ornamento central de volutas em lira com losango (fundo transparente)
+const gradeTex = () => tex(512, 1024, (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = g.strokeStyle = '#0c0c0d'; g.lineCap = 'round'; g.lineJoin = 'round';
+  const cx = w / 2;
+  g.fillRect(0, 0, w, 24); g.fillRect(0, 118, w, 12); g.fillRect(0, h - 26, w, 26); g.fillRect(0, h - 126, w, 12);
+  g.lineWidth = 8;
+  for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(w / 8 + k * w / 4, 71, 25, 0, Math.PI * 2); g.stroke(); }
+  for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(w / 8 + k * w / 4, h - 70, 22, 0, Math.PI * 2); g.stroke(); }
+  for (const x of [0, w / 4, w / 2, 3 * w / 4, w]) g.fillRect(x - 7, 0, 14, h);
+  // colares nos balaústres laterais
+  for (const x of [w / 4, 3 * w / 4]) for (const y of [h * 0.34, h * 0.66]) g.fillRect(x - 15, y - 9, 30, 18);
+  // ornamento central: volutas espelhadas em forma de lira, losango e flor
+  g.lineWidth = 11;
+  for (const s of [-1, 1]) {
+    g.beginPath(); g.moveTo(cx, 250);
+    g.bezierCurveTo(cx + s * 30, 270, cx + s * 110, 300, cx + s * 100, 380);
+    g.bezierCurveTo(cx + s * 92, 430, cx + s * 40, 430, cx + s * 42, 395);
+    g.bezierCurveTo(cx + s * 44, 370, cx + s * 72, 370, cx + s * 70, 392);
+    g.stroke();
+    g.beginPath(); g.moveTo(cx, h - 250);
+    g.bezierCurveTo(cx + s * 30, h - 270, cx + s * 110, h - 300, cx + s * 100, h - 380);
+    g.bezierCurveTo(cx + s * 92, h - 430, cx + s * 40, h - 430, cx + s * 42, h - 395);
+    g.bezierCurveTo(cx + s * 44, h - 370, cx + s * 72, h - 370, cx + s * 70, h - 392);
+    g.stroke();
+    // folhas ao lado do losango
+    g.beginPath(); g.moveTo(cx, h / 2);
+    g.bezierCurveTo(cx + s * 50, h / 2 - 70, cx + s * 105, h / 2 - 20, cx + s * 85, h / 2 + 20);
+    g.bezierCurveTo(cx + s * 70, h / 2 + 50, cx + s * 35, h / 2 + 35, cx + s * 45, h / 2 + 5);
+    g.stroke();
+  }
+  g.beginPath(); g.moveTo(cx, h / 2 - 85); g.lineTo(cx + 40, h / 2); g.lineTo(cx, h / 2 + 85); g.lineTo(cx - 40, h / 2); g.closePath(); g.stroke();
+  g.beginPath(); g.arc(cx, h / 2, 14, 0, Math.PI * 2); g.fill();
+  for (const y of [215, h - 215]) { g.beginPath(); g.arc(cx, y, 20, 0, Math.PI * 2); g.fill(); }
 });
 
 const blockTex = () => tex(64, 1024, (g, w, h) => {
@@ -385,6 +413,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
       const boxes = new Map();
       for (let i = 0; i < pos.count; i++) { const r = find(i); if (!boxes.has(r)) boxes.set(r, new THREE.Box3()); boxes.get(r).expandByPoint(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld)); }
       for (const b of boxes.values()) bars.push(b);
+      o.visible = false; // o painel exportado vira o ferro desenhado abaixo
     });
     const ironM = new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: 0.42, metalness: 0.6 });
     const geo = new THREE.BoxGeometry(1, 1, 1), list = [];
@@ -398,6 +427,27 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     const im = new THREE.InstancedMesh(geo, ironM, list.length), o = new THREE.Object3D();
     list.forEach(([x, y, z, sx, sy, sz], i) => { o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
     im.castShadow = true; im.receiveShadow = true; scene.add(im);
+    // a grade em si: um plano por painel com o ferro trabalhado, módulos de ~0,55 m repetidos na largura
+    const P = [], U = [], I = [];
+    for (const b of bars) {
+      const s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), alongX = s.x >= s.z, w = alongX ? s.x : s.z;
+      const y0 = b.min.y + 0.03, y1 = b.max.y - 0.025, u = Math.max(1, Math.round(w / 0.55)), n = P.length / 3;
+      const at = (t) => (alongX ? [c.x + t, c.z] : [c.x, c.z + t]);
+      for (const [t, y] of [[-w / 2, y0], [w / 2, y0], [w / 2, y1], [-w / 2, y1]]) { const [x, z] = at(t); P.push(x, y, z); }
+      U.push(0, 0, u, 0, u, 1, 0, 1); I.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    }
+    if (!P.length) return;
+    const gg = new THREE.BufferGeometry();
+    gg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); gg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); gg.setIndex(I);
+    gg.computeVertexNormals();
+    const map = gradeTex(); map.wrapS = THREE.RepeatWrapping; map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const gradeM = new THREE.MeshStandardMaterial({ map, color: 0xffffff, roughness: 0.42, metalness: 0.55, side: THREE.DoubleSide, transparent: true, depthWrite: false, alphaTest: 0.02, name: 'look-grade' });
+    // translúcido (não recorte): de longe o mipmap mistura o ferro fino num rendado escuro, como nas fotos,
+    // em vez de sumir no recorte; desenhado depois do vidro da varanda
+    const grade = new THREE.Mesh(gg, gradeM); grade.renderOrder = 2;
+    grade.castShadow = true; grade.receiveShadow = true;
+    grade.customDepthMaterial = new THREE.MeshDepthMaterial({ map, alphaTest: 0.5, depthPacking: THREE.RGBADepthPacking });
+    scene.add(grade);
   }
 
   // subsolo (salão, kids e pet) aceso nos fundos, como na imagem oficial ao entardecer: luz quente
