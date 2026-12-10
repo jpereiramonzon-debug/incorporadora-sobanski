@@ -96,8 +96,11 @@ async function build() {
   const projeto = entryOf('js/projeto/viewer.js');
   page('projeto.html', { entry: projeto, preloads: pre([projeto, ...staticDeps(projeto)]) });
 
-  // ---------- cabeçalhos de cache para Cloudflare Pages (mesmas regras do vercel.json) ----------
+  // ---------- cabeçalhos para Cloudflare Pages / Netlify (mesmas regras do vercel.json) ----------
+  // os de segurança vêm do próprio vercel.json (regra "/(.*)"), para as duas hospedagens não divergirem
+  const sec = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8')).headers.find((h) => h.source === '/(.*)').headers;
   writeFileSync(join(OUT, '_headers'), [
+    '/*', ...sec.map((h) => `  ${h.key}: ${h.value}`),
     '/js/*', '  Cache-Control: public, max-age=31536000, immutable',
     '/styles-*', '  Cache-Control: public, max-age=31536000, immutable',
     '/tour-*', '  Cache-Control: public, max-age=31536000, immutable',

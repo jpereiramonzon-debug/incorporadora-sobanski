@@ -35,6 +35,7 @@ function build() {
       </header>
       <div class="wa-log" role="log" aria-live="polite" data-lenis-prevent></div>
       <div class="wa-foot"></div>
+      <p class="wa-privacy">Seu nome serve só para montar a mensagem. Nada é salvo neste site: os dados vão ao WhatsApp apenas se você tocar em enviar.</p>
     </section>`;
   document.body.appendChild(root);
   fab = root.querySelector('.wa-fab');

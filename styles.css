@@ -519,6 +519,7 @@ h3{font-family:var(--serif);font-weight:500;font-size:1.15rem;line-height:1.25;l
 @keyframes waDot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
 .wa-foot{padding:10px 12px 12px;background:#f4ede1;border-top:1px solid rgba(43,39,34,.08);display:grid;gap:8px}
 .wa-foot:empty{display:none}
+.wa-privacy{margin:0;padding:6px 14px 9px;background:#f4ede1;font:400 .66rem/1.35 var(--sans);color:#7a7062;text-align:center}
 .wa-quick{display:flex;flex-wrap:wrap;gap:6px}
 .wa-quick button{all:unset;box-sizing:border-box;cursor:pointer;padding:8px 14px;border-radius:999px;border:1px solid var(--gold-deep);color:#5a4524;background:#fff;font-size:.86rem;transition:background .2s,color .2s}
 .wa-quick button:hover,.wa-quick button:focus-visible{background:var(--gold-deep);color:#fff}
