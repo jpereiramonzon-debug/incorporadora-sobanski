@@ -267,7 +267,39 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   // terreno em declive: na altura da rua na frente e descendo nos fundos até o nível do subsolo
   // (salão, kids e pet), para o subsolo aparecer quando o prédio está de costas. Dentro do lote vale
   // o terreno do próprio modelo; ali o chão afunda e fica escondido por baixo
-  const groundM = M(0x1d2618, { roughness: 1 });
+  // gramado em volta do lote: textura em escala real (manchas de ~1 a 6 m) e fosco. Antes o ajuste
+  // automático de acabamento punha uma variação de brilho esticada por centenas de metros, que
+  // aparecia como ondas de água/lama no chão
+  const grassTex = (() => {
+    const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d'), r = rng(7);
+    g.fillStyle = '#3d4a2c'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 900; i++) { // manchas suaves de tom (repetem sem emenda)
+      const x = r() * S, y = r() * S, rad = 4 + r() * 22, v = r();
+      g.fillStyle = v < 0.5 ? `rgba(28,36,20,${0.05 + r() * 0.08})` : `rgba(92,104,60,${0.04 + r() * 0.07})`;
+      for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) { g.beginPath(); g.arc(x + dx, y + dy, rad, 0, 7); g.fill(); }
+    }
+    const d = g.getImageData(0, 0, S, S); // grão fino de folhas
+    for (let i = 0; i < d.data.length; i += 4) { const n = (r() - 0.5) * 18; d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n * 0.6; }
+    g.putImageData(d, 0, 0);
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return t;
+  })();
+  const groundM = M(0xffffff, { roughness: 1, map: grassTex });
+  groundM.userData.flat = true; groundM.bumpMap = null;
+  // longe do lote a textura se dissolve na cor média do gramado: repetida a 100+ m ela virava listras
+  groundM.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGXZ;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvGXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vGXZ;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.062, 0.028), smoothstep(30.0, 75.0, length(vGXZ - vec2(2.0, 9.0))));');
+  };
+  groundM.customProgramCacheKey = () => 'ground-fade';
+  const worldUV = (g, k = 1 / 7) => { // textura presa ao chão (7 m por repetição), igual em todas as faixas
+    const p = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * k, p.getZ(i) * k);
+  };
   const LOT = [-15.3, 20.6, -16.7, 34.8]; // x0, x1, z0, z1 do terreno do modelo, no referencial da maquete
   const slope = (z) => (z > -12 ? 0 : z < -24 ? -3.2 : -3.2 * ((-12 - z) / 12) ** 1.4 / 1);
   // o terreno de fora é feito de 4 faixas que terminam exatamente na borda do lote: nenhuma face
@@ -278,16 +310,17 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) p.setY(i, slope(p.getZ(i)) - 0.03);
-    g.computeVertexNormals();
+    g.computeVertexNormals(); worldUV(g);
     const m = new THREE.Mesh(g, groundM); m.receiveShadow = true; scene.add(m);
   };
-  const [lx0, lx1, lz0, lz1] = LOT, E = 200;
+  const [lx0, lx1, lz0, lz1] = LOT, E = 120;
   patch(-E, E, -E, lz0, 2.5, 0.8); // fundos (onde o terreno desce)
   patch(-E, E, lz1, E, 2.5, 4); // frente, depois da rua
   patch(-E, lx0, lz0, lz1, 2.5, 0.8); // laterais
   patch(lx1, E, lz0, lz1, 2.5, 0.8);
-  const far = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), groundM); // horizonte
-  far.rotation.x = -Math.PI / 2; far.position.y = -3.4; scene.add(far);
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), M(0x3e4a2a, { roughness: 1 })); // horizonte: cor média do gramado, lisa (textura ao longe vira listras)
+  far.material.userData.flat = true;
+  far.geometry.rotateX(-Math.PI / 2); worldUV(far.geometry); far.position.y = -3.4; scene.add(far);
   const dark = M(0x76716b, { bumpMap: noise, bumpScale: 1.2 });
   const light = M(0xdcd5cb, { bumpMap: noise, bumpScale: 1.0 });
   const corn = M(0x5d5852, { roughness: 0.85 });
