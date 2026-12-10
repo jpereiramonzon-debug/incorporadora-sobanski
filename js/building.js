@@ -200,10 +200,10 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   container.appendChild(canvas);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0xb48a86, 0.0017); // névoa leve: o prédio não fica turvo
+  scene.fog = new THREE.FogExp2(0x9c98a8, 0.0017); // névoa leve: o prédio não fica turvo
   { // cúpula do céu ao entardecer, com brilho do pôr do sol e estrelas
     const g = new THREE.SphereGeometry(480, 48, 32);
-    const stops = [[-1, 0xb48a86], [0, 0xb48a86], [0.05, 0xd9a088], [0.13, 0xa87a8c], [0.27, 0x5a5088], [0.5, 0x232a5c], [1, 0x070d28]];
+    const stops = [[-1, 0x9c98a8], [0, 0x9c98a8], [0.05, 0xf0b488], [0.13, 0xc9a0a6], [0.27, 0x7d84b8], [0.5, 0x3c4b8a], [1, 0x101a44]]; // azul do entardecer com o horizonte laranja, como nas imagens oficiais
     const c = new THREE.Color(), c2 = new THREE.Color(), cols = [];
     const pos = g.attributes.position;
     for (let i = 0; i < pos.count; i++) {
@@ -228,17 +228,17 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   const camera = new THREE.PerspectiveCamera(29, 1, 2, 700); // lente um pouco mais longa: menos distorção, leitura de foto de arquitetura
 
   // céu HDR do entardecer como ambiente: reflexos coerentes em vidros e metais e luz ambiente suave
-  scene.environment = skyEnvironment(renderer, { zenith: 0x0d1638, mid: 0x5a5088, horizon: 0xe2a684, ground: 0x241e1a, sunDir: [-0.79, 0.07, 0.6], sunColor: 0xffbf8a, sunPower: 22 });
+  scene.environment = skyEnvironment(renderer, { zenith: 0x0d1638, mid: 0x7d84b8, horizon: 0xf0b488, ground: 0x241e1a, sunDir: [-0.79, 0.07, 0.6], sunColor: 0xffd2a8, sunPower: 22 });
   scene.environmentIntensity = 0.7;
-  scene.add(new THREE.HemisphereLight(0x9aa6d8, 0x4a3a30, 0.85));
-  const sun = new THREE.DirectionalLight(0xffc09a, 1.9);
+  scene.add(new THREE.HemisphereLight(0xb4bed8, 0x47443f, 0.9));
+  const sun = new THREE.DirectionalLight(0xffdfc6, 1.75); // sol baixo, quente mas sem tingir a fachada greige de rosa
   sun.position.set(-34, 17, 26);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(innerWidth < 860 ? 2048 : 3072); // 4096² ocupava 64 MB de GPU; 3072² (36 MB) mantém a nitidez da sombra
   Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 100 });
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
   scene.add(sun);
-  const fill = new THREE.DirectionalLight(0xd7c3e8, 0.55); // luz de preenchimento do lado oposto ao sol
+  const fill = new THREE.DirectionalLight(0xcfd2e6, 0.55); // luz de preenchimento do lado oposto ao sol
   fill.position.set(30, 14, -24); scene.add(fill);
 
   const noise = noiseTex();
@@ -348,9 +348,9 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   const far = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), M(0x3e4a2a, { roughness: 1 })); // horizonte: cor média do gramado, lisa (textura ao longe vira listras)
   far.material.userData.flat = true;
   far.geometry.rotateX(-Math.PI / 2); worldUV(far.geometry); far.position.y = -3.4; scene.add(far);
-  const dark = M(0x76716b, { bumpMap: noise, bumpScale: 1.2 });
-  const light = M(0xdcd5cb, { bumpMap: noise, bumpScale: 1.0 });
-  const corn = M(0x5d5852, { roughness: 0.85 });
+  const dark = M(0x8e8b87, { bumpMap: noise, bumpScale: 1.2 }); // volumes cinza-greige das imagens oficiais
+  const light = M(0xe9e6e1, { bumpMap: noise, bumpScale: 1.0 }); // painéis claros entre as janelas
+  const corn = M(0x222120, { roughness: 0.6, metalness: 0.2 }); // esquadrias pretas
   const glassM = new THREE.MeshPhysicalMaterial({ color: 0x1b2026, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.14, envMapIntensity: 1.4, depthWrite: false });
   // interiores acesos (cortinas vistas pelas janelas): a cor vem quase toda da luz interna, então todas
   // as janelas ficam com o mesmo brilho, estejam no sol, na sombra do recuo ou do outro lado do prédio
@@ -448,7 +448,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   // faixas de LED das imagens oficiais: sob as lajes da coluna de varandas da frente, dobrando a
   // quina esquerda até a coluna de tijolo de vidro, com a luz lavando a parede lateral
   function ledStrips() {
-    const wash = new THREE.MeshBasicMaterial({ map: washTex(), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+    const wash = new THREE.MeshBasicMaterial({ map: washTex(), transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
     for (const y of [2.94, 5.94, 8.94, 11.9]) {
       box(4.46, 0.045, 0.05, led, -2.87, y, 14.42, false); // frente (varandas)
       box(0.05, 0.045, 4.44, led, -5.1, y, 12.2, false); // lateral até o tijolo de vidro

@@ -597,11 +597,6 @@ const OBRA = {
   // as barras enchem quando a seção aparece
   new IntersectionObserver((es, ob) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('go'); ob.disconnect(); } }), { threshold: 0.3 }).observe($('obraStages'));
 }
-// mapa do Google só carrega quando a localização chega perto da tela (não pesa na abertura)
-{
-  const map = document.querySelector('iframe[data-map]');
-  if (map) new IntersectionObserver((es, ob) => es.forEach((e) => { if (e.isIntersecting) { map.src = map.dataset.map; ob.disconnect(); } }), { rootMargin: '600px' }).observe(map);
-}
 
 /* ---------- Rolagem: menu ---------- */
 const nav = $('nav');

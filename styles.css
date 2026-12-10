@@ -828,7 +828,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden;overscroll-behavior:none}
 .obra-img img{width:100%;height:auto;display:block}
 /* ---------- mapa e escritório ---------- */
 .map{margin:0;border-radius:14px;overflow:hidden;background:var(--paper);box-shadow:0 24px 50px rgba(30,24,16,.14)}
-.map iframe{display:block;width:100%;aspect-ratio:4/3;border:0;filter:grayscale(.3) sepia(.1)}
+.map img{display:block;width:100%;height:auto}
 .map figcaption{padding:10px 14px;font:400 .78rem var(--sans);color:var(--muted)}
 .local .office{margin-top:clamp(24px,4vw,44px)}
 .office small{display:block;font:500 .68rem var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-bottom:4px}
