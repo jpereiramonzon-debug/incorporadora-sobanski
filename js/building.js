@@ -270,12 +270,22 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   const groundM = M(0x1d2618, { roughness: 1 });
   const LOT = [-15.3, 20.6, -16.7, 34.8]; // x0, x1, z0, z1 do terreno do modelo, no referencial da maquete
   const slope = (z) => (z > -12 ? 0 : z < -24 ? -3.2 : -3.2 * ((-12 - z) / 12) ** 1.4 / 1);
-  const groundH = (x, z) => (x > LOT[0] + 0.4 && x < LOT[1] - 0.4 && z > LOT[2] + 0.4 && z < LOT[3] - 0.4 ? -3.6 : slope(z));
-  const gg = new THREE.PlaneGeometry(400, 400, 160, 160); gg.rotateX(-Math.PI / 2);
-  const gp = gg.attributes.position;
-  for (let i = 0; i < gp.count; i++) gp.setY(i, groundH(gp.getX(i), gp.getZ(i)) - 0.03);
-  gg.computeVertexNormals();
-  const ground = new THREE.Mesh(gg, groundM); ground.receiveShadow = true; scene.add(ground);
+  // o terreno de fora é feito de 4 faixas que terminam exatamente na borda do lote: nenhuma face
+  // inclinada atravessa a divisa (antes, uma grade de 2,5 m descia em rampa para dentro do lote e
+  // invadia o pátio do subsolo, onde ficam salão, kids e pet)
+  const patch = (x0, x1, z0, z1, sx, sz) => {
+    const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, Math.max(1, Math.round((x1 - x0) / sx)), Math.max(1, Math.round((z1 - z0) / sz)));
+    g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setY(i, slope(p.getZ(i)) - 0.03);
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, groundM); m.receiveShadow = true; scene.add(m);
+  };
+  const [lx0, lx1, lz0, lz1] = LOT, E = 200;
+  patch(-E, E, -E, lz0, 2.5, 0.8); // fundos (onde o terreno desce)
+  patch(-E, E, lz1, E, 2.5, 4); // frente, depois da rua
+  patch(-E, lx0, lz0, lz1, 2.5, 0.8); // laterais
+  patch(lx1, E, lz0, lz1, 2.5, 0.8);
   const far = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), groundM); // horizonte
   far.rotation.x = -Math.PI / 2; far.position.y = -3.4; scene.add(far);
   const dark = M(0x76716b, { bumpMap: noise, bumpScale: 1.2 });
@@ -940,7 +950,9 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     });
   }
   function draw(now) {
-    foliage.forEach((m) => { m.opacity = 1 - fade * 0.8; m.depthWrite = fade < 0.5; });
+    // ao destacar um andar as árvores somem de vez (translúcidas, viravam manchas marrons na frente do prédio)
+    foliage.forEach((m) => { m.opacity = 1 - fade; m.depthWrite = fade < 0.5; });
+    leaves.visible = trunks.visible = fade < 0.97;
     const s = Math.sin(cur.pol);
     camera.position.set(cur.tx + cur.rad * s * Math.sin(cur.az), cur.ty + cur.rad * Math.cos(cur.pol), cur.tz + cur.rad * s * Math.cos(cur.az));
     if (mode === 'orbit') camera.position.y = Math.max(1.2, camera.position.y);
@@ -1018,6 +1030,10 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     get az() { return cur.az; },
     get cam() { return [camera.position.x, camera.position.y, camera.position.z, cur.az, goal.az]; },
     setAz(a) { cur.az = goal.az = a; touched(); dirty = true; }, // diagnóstico: vista fixa
+    pick(nx, ny) { // diagnóstico: o que está no pixel (coordenadas normalizadas -1..1)
+      const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(nx, ny), camera);
+      return rc.intersectObjects(scene.children, true).slice(0, 4).map((h) => { const b = new THREE.Box3().setFromObject(h.object); return { name: h.object.name, par: h.object.parent?.name, mat: [].concat(h.object.material)[0]?.name, d: +h.distance.toFixed(1), pt: h.point.toArray().map((v) => +v.toFixed(2)), min: b.min.toArray().map((v) => +v.toFixed(2)), max: b.max.toArray().map((v) => +v.toFixed(2)) }; });
+    },
     // diagnóstico (com ?debug3d na URL fica em window.__viewer): chamadas de desenho por quadro,
     // triângulos, texturas e uma estimativa da memória de GPU ocupada
     stats() {

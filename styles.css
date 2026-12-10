@@ -891,6 +891,7 @@ body.gbox-open{overflow:hidden}
 .up-spot span small{font-size:.56rem;letter-spacing:.16em;color:var(--gold-soft)}
 .up-spot:hover span,.up-spot:focus-visible span{background:var(--gold);color:#17130a}
 .up-spot:hover span small,.up-spot:focus-visible span small{color:#17130a}
-.up-hint{position:absolute;left:var(--l,24px);bottom:calc(var(--b,80px) - 30px);margin:0;font:500 .68rem var(--sans);letter-spacing:.18em;text-transform:uppercase;color:#8f6f2f}
-@media (max-width:860px){.up-spot i{width:24px;height:24px}.up-spot i::after{inset:7px 6px 7px 9px}.up-spot span{font-size:.58rem;padding:5px 8px}.up-hint{display:none}}
+.up-fig{bottom:calc(var(--b,80px) + 30px)} /* faixa própria para a dica, acima da barra de andares */
+.up-hint{position:absolute;left:var(--l,24px);right:var(--r,24px);bottom:calc(var(--b,80px) + 6px);margin:0;text-align:center;font:500 .68rem var(--sans);letter-spacing:.18em;text-transform:uppercase;color:#8f6f2f;pointer-events:none}
+@media (max-width:860px){.up-fig{bottom:var(--b,80px)}.up-spot i{width:24px;height:24px}.up-spot i::after{inset:7px 6px 7px 9px}.up-spot span{font-size:.58rem;padding:5px 8px}.up-hint{display:none}}
 @media (prefers-reduced-motion:reduce){.up-spot i::before{animation:none}}

@@ -304,6 +304,7 @@ const veil = $('loading');
 const photoBox = $('photo'), photoImg = $('photoImg'), photoBtn = $('photoBtn');
 let photoOn = false, photoReq = 0;
 async function showPhoto(s) {
+  if (!s.photo) return; // ambientes sem foto de divulgação (garagem, escada, subsolo): só o 3D
   return; // modo foto em tela cheia desativado (a foto de referência fica só no cantinho)
   const req = ++photoReq;
   await avifReady; // detecção do AVIF (milissegundos; só espera na primeira foto)
@@ -467,11 +468,12 @@ function moveTo(nx, nz) {
 
 /* ---------------- interface ---------------- */
 const shotsNav = $('shots');
+const thumbOf = (s) => s.thumb || s.photo.replace('assets/', 'assets/thumbs/');
 const groups = [...new Set(SHOTS.map((s) => ENVS[s.env].group))];
 shotsNav.innerHTML = groups.map((gname) => `
   <section><h2>${gname}</h2>${SHOTS.filter((s) => ENVS[s.env].group === gname).map((s) => `
     <button type="button" class="shot" data-id="${s.id}">
-      <img src="${s.photo.replace('assets/', 'assets/thumbs/')}" alt="" loading="lazy" width="96" height="64">
+      <img src="${thumbOf(s)}" alt="" loading="lazy" width="96" height="64">
       <span><b>${s.title}</b><small>${s.sub}</small></span>
     </button>`).join('')}</section>`).join('');
 shotsNav.addEventListener('click', (e) => {
@@ -485,7 +487,8 @@ function updateUI() {
   document.querySelectorAll('.shot').forEach((b) => b.setAttribute('aria-current', b.dataset.id === shot.id ? 'true' : 'false'));
   $('nowGroup').textContent = ENVS[shot.env].group;
   $('nowTitle').textContent = shot.title;
-  $('refImg').src = shot.photo.replace('assets/', 'assets/thumbs/');
+  $('refImg').closest('figure').hidden = !shot.photo;
+  if (shot.photo) $('refImg').src = thumbOf(shot);
   $('refImg').alt = `Foto de referência: ${shot.title}`;
   document.title = `${shot.title} · Tour 3D · Edifício Santa Ana`;
 }

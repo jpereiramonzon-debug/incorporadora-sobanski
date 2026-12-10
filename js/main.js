@@ -586,7 +586,7 @@ introStarted.then(() => { preloadChunks('sb-3d'); return import('./building.js')
    ATUALIZE AQUI: percentual concluído de cada etapa (0 a 100), a previsão de entrega e a data da
    última atualização. A barra geral ("Obra") é a média das etapas. */
 const OBRA = {
-  prazo: '10/2028',
+  prazo: '12/2029',
   atualizado: '',
   etapas: [
     ['Fundação', 0], ['Estrutura', 0], ['Alvenaria', 0], ['Elétrica e hidráulica', 0],

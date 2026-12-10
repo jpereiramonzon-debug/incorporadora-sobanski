@@ -8,7 +8,7 @@ import {
   sofa, boucleChair, roundTable, chandelierGlobes, pendant, sconce, tv, rack, ac, plant, rug,
   slats, lattice, nightstand, bed, headboard, wardrobe, openWardrobe,
   kitchenRun, fridge, ovenTower, washer, barStool, shellChair, brickWall, frameArt, teddy, vase, basket,
-  ground, wallBlock, ivyWall, wallLamp, bench, bamboo, refit, fitPoint,
+  ground, wallBlock, ivyWall, wallLamp, bench, bamboo, refit, fitPoint, ctex,
 } from './kit.js';
 
 const porcelainFloor = (w, d, base = '#e3dfd8') => M(0xffffff, { map: rep(TX.porcelain(base), w / 1.8, d / 1.8), roughness: 0.22, metalness: 0.02 });
@@ -26,6 +26,18 @@ const FEAT = {
   person: 'Personalização durante a obra: deixe o apartamento com a sua cara.',
   elev: 'Elevador: mais comodidade no dia a dia.',
 };
+
+const G2 = 'Garagem e circulação';
+// placa/pintura com texto (sinalização de vagas, andares e portas)
+const label = (txt, { fg = '#2b2b2d', bg = '#f2efe9', font = '600 54px sans-serif' } = {}) => ctex(`lbl:${txt}:${fg}:${bg}:${font}`, 512, 160, (c, w, h) => {
+  if (bg) { c.fillStyle = bg; c.fillRect(0, 0, w, h); } else c.clearRect(0, 0, w, h);
+  c.fillStyle = fg; c.font = font; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(txt, w / 2, h / 2 + 4, w - 24);
+});
+function tree(p, x, z, s) {
+  cyl(p, M(0x4a3626), 0.12 * s, 0.18 * s, 3 * s, x, 0, z);
+  for (let k = 0; k < 6; k++) sph(p, M(0x3f6a33, { roughness: 1 }), 1.1 * s, x + Math.cos(k) * 0.9 * s, 3.4 * s + (k % 2) * 0.6, z + Math.sin(k) * 0.9 * s);
+}
 
 export const ENVS = {
   /* ------------------------------------------------ Tipo 01 (fotos: cozinha e sala, varanda, quarto 01 e 02) */
@@ -588,7 +600,7 @@ export const ENVS = {
     pois: [
       { p: [-1.6, 1.7, -2.8], t: 'Churrasqueira', d: 'Churrasqueira em tijolinho com balcão gourmet.' },
       { p: [-1.2, 1.3, -1.9], t: 'Balcão gourmet', d: 'Balcão com banquetas para receber os convidados.', go: 'salao-a' },
-      { p: [-2.2, 1.6, 3.4], t: 'Ir para o hall', d: 'Hall de entrada com elevador.', go: 'hall-a' },
+      { p: [-2.2, 1.6, 3.4], t: 'Ir para a circulação', d: 'Circulação do subsolo com elevador e escada.', go: 'subsolo-b' },
     ],
   },
   hall: {
@@ -655,7 +667,8 @@ export const ENVS = {
     },
     pois: [
       { p: [0.9, 1.6, -2.4], t: 'Elevador', d: FEAT.elev },
-      { p: [-1.45, 1.4, -0.6], t: 'Escada', d: 'Escada com guarda-corpo em metal preto.' },
+      { p: [-1.45, 1.4, -0.6], t: 'Escada', d: 'Escada com guarda-corpo em metal preto.', go: 'escada' },
+      { p: [-1.3, 1.5, 3.2], t: 'Ir para a garagem', d: 'Vagas cobertas e percurso acessível até a entrada.', go: 'garagem-a' },
       { p: [0.0, 2.2, 1.5], t: 'Fachada em arcos', d: 'Portas de vidro em arco com caixilhos pretos e piso em ladrilho hidráulico.', go: 'hall-b' },
       { p: [1.2, 1.5, 3.0], t: 'Ir para o salão de festas', d: 'Salão com churrasqueira e mesas.', go: 'salao-b' },
     ],
@@ -769,6 +782,195 @@ export const ENVS = {
       { p: [-1.0, 1.5, 3.6], t: 'Área pet', d: 'Gramado e circuito para os pets.', go: 'pet' },
     ],
   },
+  /* ------------------------------------------------ Garagem e circulação
+     Medidas das plantas do térreo e do subsolo (projeto arquitetônico, prancha 01). */
+  garagem: {
+    name: 'Garagem', group: G2, h: 3.0, outdoor: 'sky', lightK: 0.9,
+    bounds: [-16.6, 9.4, -4.4, 4.8], sun: [5, 9, 12],
+    build(g) {
+      const H = 3.0, X0 = -18, X1 = 10, ZB = -5, ZC = 2.6, conc = M(0xffffff, { map: rep(TX.concrete('#b7b3ab'), 9, 4), roughness: 0.92 });
+      // piso de concreto (área coberta) e área descoberta em piso intertravado
+      const fl = plane(g, M(0xffffff, { map: rep(TX.concrete('#a9a59d'), 10, 3), roughness: 0.85, bumpMap: rep(TX.noise(), 30, 10), bumpScale: 0.3 }), X1 - X0, ZC - ZB, (X0 + X1) / 2, 0, (ZB + ZC) / 2, { rx: -Math.PI / 2 });
+      fl.userData.floor = true;
+      ground(g, { w: X1 - X0, d: 2.7, x: (X0 + X1) / 2, z: 3.95, kind: 'pavers' });
+      ground(g, { w: 60, d: 30, z: 18, kind: 'conc' }).position.y = -0.004;
+      // laje da projeção coberta, viga de borda e paredes
+      plane(g, conc, X1 - X0, ZC - ZB, (X0 + X1) / 2, H, (ZB + ZC) / 2, { rx: Math.PI / 2 });
+      box(g, conc, X1 - X0, 0.45, 0.25, (X0 + X1) / 2, H - 0.45, ZC);
+      box(g, conc, X1 - X0, 0.3, 0.25, (X0 + X1) / 2, H, ZC);
+      const wall = M(0xffffff, { map: rep(TX.concrete('#e7e3dc'), 8, 1.5), roughness: 0.9 }), band = M(0x8e8b86, { roughness: 0.8 }), yel = M(0xe3b62b, { roughness: 0.6 });
+      box(g, wall, X1 - X0, H, 0.2, (X0 + X1) / 2, 0, ZB - 0.1);
+      plane(g, band, X1 - X0, 1.0, (X0 + X1) / 2, 0.5, ZB + 0.005);
+      plane(g, yel, X1 - X0, 0.12, (X0 + X1) / 2, 1.06, ZB + 0.006);
+      for (const x of [X0, X1]) box(g, wall, 0.2, H, ZC - ZB, x, 0, (ZB + ZC) / 2);
+      // vagas: faixas brancas, números e batentes (larguras da planta)
+      const line = M(0xf1efe9, { roughness: 0.7 }), stop = M(0xd8d4cc, { map: rep(TX.concrete('#d0ccc4'), 0.5), roughness: 0.9 });
+      const vagas = [['04', -15, -12.5], ['05', -12.5, -10], ['06', -10, -7.5], ['07', -7.5, -5], ['08', -5, -2.75], ['09', -2.75, -0.5], ['10', 4.65, 7.15], ['11', 7.15, 9.8]];
+      for (const [n, a, b] of vagas) {
+        for (const x of [a, b]) box(g, line, 0.08, 0.004, 4.6, x, 0, -2.7, { cast: false });
+        plane(g, M(0xffffff, { map: label(n, { fg: '#f1efe9', bg: null, font: 'bold 120px sans-serif' }), transparent: true, roughness: 0.7 }), 0.7, 0.45, (a + b) / 2, 0.006, -0.9, { rx: -Math.PI / 2 });
+        box(g, stop, 1.4, 0.12, 0.15, (a + b) / 2, 0, -4.45);
+        plane(g, M(0xffffff, { map: label('VAGA ' + n, { fg: '#2b2b2d', bg: '#e3b62b' }), roughness: 0.6 }), 0.6, 0.2, (a + b) / 2, 1.5, ZB + 0.01);
+      }
+      box(g, line, X1 - X0, 0.004, 0.08, (X0 + X1) / 2, 0, -0.4, { cast: false });
+      // pilares
+      const pil = M(0xffffff, { map: rep(TX.concrete('#d6d2ca'), 0.3, 1.5), roughness: 0.85 });
+      for (const [x, z] of [[-15, 0.15], [-10, 0.15], [-5, 0.15], [9.6, 0.15], [-15, 2.45], [-10, 2.45], [-5, 2.45], [-0.4, 2.45], [4.6, 2.45], [9.6, 2.45]]) {
+        box(g, pil, 0.3, H, 0.3, x, 0, z, { solid: true });
+        box(g, yel, 0.31, 0.12, 0.31, x, 0.6, z, { cast: false });
+        box(g, band, 0.31, 0.5, 0.31, x, 0, z, { cast: false });
+      }
+      // núcleo: recepção com vitrine, escada e elevador (fundo à direita)
+      const core = M(0xffffff, { map: rep(TX.concrete('#ece8e1'), 2, 1.5), roughness: 0.9 });
+      box(g, core, 0.2, H, 3.6, -0.4, 0, -3.2, { solid: true });
+      box(g, core, 0.2, H, 3.6, 4.5, 0, -3.2, { solid: true });
+      box(g, core, 0.35, H, 0.2, 2.75, 0, -1.4, { solid: true });
+      box(g, core, 0.7, H, 0.2, 4.15, 0, -1.4, { solid: true });
+      box(g, core, 4.9, H - 2.3, 0.2, 2.05, 2.3, -1.4);
+      const fr = blackMetal();
+      plane(g, glass(), 3.0, 2.3, 1.07, 1.15, -1.4);
+      for (const x of [-0.3, 0.75, 1.8, 2.55]) box(g, fr, 0.05, 2.3, 0.06, x, 0, -1.4, { cast: false });
+      box(g, fr, 3.0, 0.05, 0.06, 1.07, 2.27, -1.4, { cast: false });
+      // porta de vidro da entrada do edifício
+      const dr = grp(g, 3.35, 0, -1.4);
+      plane(dr, glass({ opacity: 0.25 }), 0.86, 2.2, 0, 1.1, 0);
+      for (const s of [-1, 1]) box(dr, fr, 0.05, 2.2, 0.06, s * 0.43, 0, 0, { cast: false });
+      box(dr, fr, 0.9, 0.05, 0.06, 0, 2.18, 0, { cast: false });
+      box(dr, metal(0xc9cbcd, 0.25), 0.03, 0.8, 0.03, 0.3, 0.7, 0.06, { cast: false });
+      box(g, M(0x2b2b2d, { roughness: 0.5 }), 1.6, 0.08, 0.9, 3.35, 2.42, -0.95);
+      plane(g, M(0xffffff, { map: label('EDIFÍCIO SANTA ANA', { fg: '#c9a45c', bg: '#1b1b1d', font: '500 64px serif' }), roughness: 0.5 }), 1.5, 0.2, 2.05, 2.62, -1.29);
+      // interior da recepção visto pela vitrine
+      plane(g, porcelainFloor(4.7, 3.4, '#e7e2d9'), 4.7, 3.4, 2.05, 0.003, -3.2, { rx: -Math.PI / 2 });
+      slats(g, { w: 2.9, h: H, x: 1.05, z: -4.88, wood: '#a97a50', back: M(0x4a3a2c, { roughness: 0.9 }) });
+      bench(g, { x: 1.05, z: -4.4, w: 1.6 });
+      plant(g, { x: -0.05, z: -4.55, h: 1.5, potR: 0.2, pot: 0x2f2f30, seed: 21 });
+      pendant(g, { x: 1.05, z: -3.0, y: 2.05, ceil: H, light: 2.0 });
+      plane(g, paint(0xf3efe8), 4.7, 3.4, 2.05, H - 0.01, -3.2, { rx: Math.PI / 2 });
+      // percurso acessível da calçada até a porta e muro/portões da frente
+      ground(g, { w: 1.0, d: 6.3, x: 3.35, z: 1.75, kind: 'pavers' }).position.y = 0.005;
+      for (const z of [-1.2, 4.9]) box(g, M(0xc6533f, { roughness: 0.8 }), 1.0, 0.006, 0.4, 3.35, 0, z, { cast: false });
+      wallBlock(g, { w: 6.0, h: 1.1, x: 7.0, z: 5.3, color: '#d8d3ca' });
+      const gate = grp(g, -7.6, 0, 5.3), gb = [];
+      for (let i = 0; i < 120; i++) gb.push([0.04, 1.9, 0.04, -10.3 + i * 0.172, 0, 0]);
+      boxes(gate, fr, gb);
+      for (const y of [0.05, 1.85]) box(gate, fr, 20.7, 0.06, 0.06, 0, y, 0);
+      for (const [x, z, s] of [[-12, 11, 1.3], [-4, 12, 1.5], [6, 10, 1.2], [14, 12, 1.4]]) tree(g, x, z, s);
+      // luminárias lineares de LED no teto
+      const led = glow(0xf4f6ff, 3.2), lt = [];
+      for (let x = -16.5; x < 9.5; x += 3.2) for (const z of [-3.0, 1.2]) if (x < -1 || x > 4.6 || z > 0) lt.push([1.2, 0.04, 0.12, x, H - 0.05, z]);
+      boxes(g, led, lt, { cast: false });
+      for (const [x, z] of [[-9, -1.5], [6.5, -1.5]]) { const L = new THREE.PointLight(0xf1f3ff, 6, 12, 2); L.position.set(x, H - 0.3, z); g.add(L); }
+      // depósito e bicicletário à direita
+      door(g, { x: 9.89, z: -2.6, ry: -Math.PI / 2, w: 0.9, color: 0x8d8a84 });
+      plane(g, M(0xffffff, { map: label('DEPÓSITO · BICICLETÁRIO', { fg: '#2b2b2d', bg: '#e3b62b' }), roughness: 0.6 }), 1.3, 0.2, 9.89, 2.4, -2.6, { ry: -Math.PI / 2 });
+    },
+    pois: [
+      { p: [3.35, 1.7, -1.3], t: 'Entrada do edifício', d: 'Recepção com porta de vidro e acesso ao elevador.', go: 'hall-a' },
+      { p: [-3.9, 1.3, -2.6], t: 'Vagas cobertas', d: 'Garagem no térreo com vagas cobertas e parcialmente cobertas, todas numeradas.' },
+      { p: [3.35, 0.5, 2.2], t: 'Percurso acessível', d: 'Caminho contínuo da calçada até a entrada do edifício, conforme a NBR 9050.' },
+      { p: [9.8, 1.6, -2.6], t: 'Depósito e bicicletário', d: 'Depósito, bicicletário e central de gás junto à garagem.' },
+    ],
+  },
+  escada: {
+    name: 'Escada', group: G2, h: 2.88,
+    bounds: [-1.0, 1.0, 1.2, 1.7], sun: [2, 8, 3],
+    build(g) {
+      const W = 2.55, z0 = -1.95, z1 = 1.95, R = 0.18, T = 0.25, F = 1.2, Y0 = -3.05, Y1 = 4.5;
+      const wallM = paint(0xf0ede7), stone = M(0xffffff, { map: rep(TX.concrete('#e2ded6'), 0.8), roughness: 0.45 }), nose = M(0x3a3a3c, { roughness: 0.7 });
+      plane(g, wallM, W, Y1 - Y0, 0, (Y0 + Y1) / 2, z0);
+      plane(g, wallM, W, Y1 - Y0, 0, (Y0 + Y1) / 2, z1, { ry: Math.PI });
+      plane(g, wallM, z1 - z0, Y1 - Y0, -W / 2, (Y0 + Y1) / 2, 0, { ry: Math.PI / 2 });
+      plane(g, wallM, z1 - z0, Y1 - Y0, W / 2, (Y0 + Y1) / 2, 0, { ry: -Math.PI / 2 });
+      plane(g, paint(0xf6f4f0), W, z1 - z0, 0, Y1, 0, { rx: Math.PI / 2 });
+      plane(g, stone, W, z1 - z0, 0, Y0 + 0.01, 0, { rx: -Math.PI / 2 });
+      // patamares: subsolo, intermediário de baixo, térreo, intermediário de cima e 1º pavimento
+      for (const [y, za, zb] of [[-2.88, 1.0, z1], [-1.44, z0, -1.0], [0, 1.0, z1], [1.44, z0, -1.0], [2.88, 1.0, z1]]) {
+        const f = box(g, stone, W, 0.18, zb - za, 0, y - 0.18, (za + zb) / 2);
+        if (y === 0) f.userData.floor = true;
+      }
+      // lances: [x do centro, y inicial, z inicial, sentido em z, sobe (+1) ou desce (-1)]
+      const rail = blackMetal();
+      for (const [xc, y0, zs, dz, dy] of [[-0.675, 0, 1.0, -1, 1], [0.675, 1.44, -1.0, 1, 1], [0.675, 0, 1.0, -1, -1], [-0.675, -1.44, -1.0, 1, -1]]) {
+        for (let i = 0; i < 8; i++) {
+          const top = y0 + dy * (i + 1) * R, prev = y0 + dy * i * R, zc = zs + dz * (i + 0.5) * T;
+          box(g, stone, F, 0.04, T + 0.02, xc, top - 0.04, zc);
+          box(g, nose, F - 0.1, 0.005, 0.05, xc, top, zc - dz * (T / 2 - 0.04) * (dy > 0 ? 1 : -1), { cast: false });
+          box(g, stone, F, R, 0.02, xc, Math.min(top, prev), zs + dz * i * T);
+        }
+        // laje inclinada sob o lance e corrimãos (lado do vão e lado da parede)
+        const L = Math.hypot(8 * T, 8 * R), ang = Math.atan2(-dy * R, dz * T), ym = y0 + dy * 4 * R, zm = zs + dz * 4 * T;
+        const sl = box(g, stone, F, 0.14, L, xc, 0, zm); sl.position.y = ym - 0.2; sl.rotation.x = ang;
+        for (const xr of [xc - Math.sign(xc) * 0.6, xc + Math.sign(xc) * 0.58]) {
+          const hr = box(g, rail, 0.04, 0.04, L + 0.1, xr, 0, zm, { cast: false }); hr.position.y = ym + 0.92; hr.rotation.x = ang;
+          if (Math.abs(xr) < 0.2) for (let k = 0; k <= 8; k += 2) box(g, rail, 0.025, 0.92, 0.025, xr, y0 + dy * Math.max(1, k) * R - (dy < 0 ? 0 : 0), zs + dz * (Math.max(0.5, k - 0.5)) * T, { cast: false });
+        }
+      }
+      // portas corta-fogo e sinalização dos andares
+      for (const [y, txt] of [[-2.88, 'SUBSOLO'], [0, 'TÉRREO'], [2.88, '1º PAVIMENTO']]) {
+        const lv = grp(g, 0, y, 0);
+        door(lv, { x: 0.55, z: z1 - 0.01, ry: Math.PI, w: 0.9, color: 0xb9b4aa });
+        plane(lv, M(0xffffff, { map: label(txt, { fg: '#f4f1ea', bg: '#2b2b2d' }), roughness: 0.6 }), 0.7, 0.2, -0.55, 1.75, z1 - 0.01, { ry: Math.PI });
+        plane(lv, M(0xffffff, { map: label(txt, { fg: '#2b2b2d', bg: null, font: '600 56px sans-serif' }), transparent: true, roughness: 0.6 }), 1.2, 0.22, -W / 2 + 0.01, 1.6, 1.5, { ry: Math.PI / 2 });
+        const pl = grp(lv, 0, 2.55, 1.5);
+        cyl(pl, M(0xffffff, { roughness: 0.4 }), 0.16, 0.16, 0.04, 0, 0, 0, { cast: false });
+        cyl(pl, glow(0xfff1d8, 3), 0.13, 0.13, 0.005, 0, -0.003, 0, { cast: false });
+        const lamp = new THREE.PointLight(0xfff0dc, 4, 6, 2); lamp.position.set(0, 2.4, 1.3); lv.add(lamp);
+      }
+      plane(g, M(0xffffff, { map: label('↑ PAVIMENTOS', { fg: '#2b2b2d', bg: null, font: '600 60px sans-serif' }), transparent: true, roughness: 0.6 }), 1.1, 0.22, -0.65, 2.35, z0 + 0.01);
+      plane(g, M(0xffffff, { map: label('↓ SUBSOLO', { fg: '#2b2b2d', bg: null, font: '600 60px sans-serif' }), transparent: true, roughness: 0.6 }), 1.0, 0.22, 0.65, -0.55, z0 + 0.01);
+      for (const y of [-1.44, 1.44]) { const L = new THREE.PointLight(0xfff0dc, 3, 5, 2); L.position.set(0, y + 2.2, -1.5); g.add(L); wallLamp(g, { x: 0, y: y + 2.3, z: z0 + 0.01 }); }
+    },
+    pois: [
+      { p: [-0.675, 1.25, -0.6], t: 'Subir aos apartamentos', d: 'Escada que liga o subsolo, o térreo e os pavimentos.', go: 't01-sala' },
+      { p: [0.675, -0.45, -0.6], t: 'Descer ao subsolo', d: 'Circulação com elevador, salão de festas e áreas de lazer.', go: 'subsolo-a' },
+      { p: [-1.2, 1.1, 0.4], t: 'Escada do edifício', d: 'Corrimãos dos dois lados, degraus com faixa de borda e iluminação em todos os patamares.' },
+      { p: [0.55, 1.5, 1.9], t: 'Voltar à recepção', d: 'Hall de entrada com elevador.', go: 'hall-a' },
+    ],
+  },
+  subsolo: {
+    name: 'Circulação do subsolo', group: G2, h: 2.6,
+    bounds: [-3.0, 3.0, -0.48, 0.5], sun: [2, 6, 4],
+    build(g) {
+      const W = 6.64, D = 1.58, H = 2.6, wm = paint(0xf1ede6);
+      shell(g, { w: W, d: D, h: H, floor: porcelainFloor(W, D, '#dcd7ce'), walls: wm });
+      // elevador (1,80 x 1,80 na planta) na parede norte, à esquerda
+      const ev = grp(g, -2.42, 0, -D / 2), frame = woodM('#a97a50', 1, 2.5), steel = metal(0xc9cbcd, 0.25);
+      box(ev, frame, 0.3, H, 0.06, -0.6, 0, 0.03);
+      box(ev, frame, 0.3, H, 0.06, 0.6, 0, 0.03);
+      box(ev, frame, 0.9, H - 2.1, 0.06, 0, 2.1, 0.03);
+      for (const s of [-1, 1]) box(ev, steel, 0.45, 2.1, 0.03, s * 0.226, 0, 0.02);
+      box(ev, M(0x222222), 0.004, 2.1, 0.035, 0, 0, 0.02, { cast: false });
+      box(ev, M(0x111111, { roughness: 0.3 }), 0.08, 0.16, 0.012, 0.6, 1.05, 0.065, { cast: false });
+      box(ev, glow(0xffffff, 2), 0.025, 0.025, 0.005, 0.6, 1.12, 0.073, { cast: false });
+      plane(ev, M(0xffffff, { map: label('S', { fg: '#ff9a3c', bg: '#111111', font: 'bold 110px sans-serif' }) }), 0.12, 0.08, 0, 2.2, 0.065);
+      // reservatório de água (porta técnica) e porta do salão de festas no fim do corredor
+      door(g, { x: 0.45, z: -D / 2 + 0.005, w: 0.7, color: 0x9b9a96 });
+      plane(g, M(0xffffff, { map: label('RESERVATÓRIO', { fg: '#2b2b2d', bg: '#e3b62b' }), roughness: 0.6 }), 0.6, 0.15, 0.45, 2.3, -D / 2 + 0.02);
+      const sd = door(g, { x: W / 2 - 0.005, z: 0, ry: -Math.PI / 2, w: 0.9, color: 0xa97a50 });
+      plane(sd, glass({ opacity: 0.3 }), 0.18, 1.5, -0.2, 1.1, 0.045);
+      plane(g, M(0xffffff, { map: label('SALÃO DE FESTAS', { fg: '#c9a45c', bg: '#1b1b1d', font: '500 60px serif' }), roughness: 0.5 }), 0.9, 0.18, W / 2 - 0.01, 2.35, 0, { ry: -Math.PI / 2 });
+      door(g, { x: -W / 2 + 0.005, z: 0, ry: Math.PI / 2, w: 0.9, color: 0xb9b4aa });
+      plane(g, M(0xffffff, { map: label('ESCADA', { fg: '#f4f1ea', bg: '#2b2b2d' }), roughness: 0.6 }), 0.5, 0.15, -W / 2 + 0.01, 2.35, 0, { ry: Math.PI / 2 });
+      // parede sul: quadros e arandelas
+      frameArt(g, { x: -0.8, y: 1.5, z: D / 2 - 0.02, ry: Math.PI, seed: 3 });
+      frameArt(g, { x: 0.9, y: 1.5, z: D / 2 - 0.02, ry: Math.PI, seed: 8 });
+      for (const x of [-2.0, 0.05, 2.1]) wallLamp(g, { x, y: 2.05, z: D / 2 - 0.01, ry: Math.PI });
+      plant(g, { x: 2.95, z: 0.5, h: 1.2, potR: 0.17, pot: 0x2f2f30, seed: 17 });
+      // sanca com LED ao longo do corredor
+      const led = glow(0xffd9a3, 2.6);
+      box(g, led, W - 0.4, 0.012, 0.02, 0, H - 0.02, -0.52, { cast: false });
+      box(g, led, W - 0.4, 0.012, 0.02, 0, H - 0.02, 0.52, { cast: false });
+      spots(g, [[-2.4, 0], [-0.8, 0], [0.8, 0], [2.4, 0]], H);
+      for (const x of [-2, 1.5]) { const L = new THREE.PointLight(0xfff0dc, 2.5, 6, 2); L.position.set(x, H - 0.3, 0); g.add(L); }
+    },
+    pois: [
+      { p: [-2.42, 1.9, -0.75], t: 'Elevador', d: FEAT.elev + ' Liga o subsolo ao térreo e aos pavimentos.' },
+      { p: [-2.42, 1.2, -0.7], t: 'Subir de elevador', d: 'Hall de entrada no térreo.', go: 'hall-a' },
+      { p: [0.45, 1.5, -0.75], t: 'Reservatório de água', d: 'Reservatório inferior com porta de acesso técnico.' },
+      { p: [3.25, 1.5, 0], t: 'Salão de festas', d: 'Salão com churrasqueira e mesas.', go: 'salao-b' },
+      { p: [-3.25, 1.5, 0], t: 'Escada', d: 'Escada para o térreo e os pavimentos.', go: 'escada' },
+    ],
+  },
 };
 
 // uma entrada por foto de referência: ambiente, ponto de vista e textos do menu
@@ -799,6 +1001,11 @@ export const SHOTS = [
   { id: 'pet-banho', env: 'pet-banho', photo: 'assets/social-pet-banho.webp', title: 'Pet banho', sub: 'Cuba em granito com ducha', pos: [0.35, 1.45, 0.9], look: [0, 1.0, -1.2] },
   { id: 'kids-a', env: 'kids', photo: 'assets/social-kids-a.webp', title: 'Área kids', sub: 'Cavalinho e gira-gira', pos: [-0.5, 1.3, 2.4], look: [0.6, 0.6, -3.5] },
   { id: 'kids-b', env: 'kids', photo: 'assets/social-kids-b.webp', title: 'Área kids, jardim', sub: 'Jardim vertical e piso intertravado', pos: [-0.9, 1.5, 3.6], look: [0.9, 0.9, -3.6] },
+  { id: 'garagem-a', env: 'garagem', thumb: 'assets/thumbs/garagem-a.webp', title: 'Garagem', sub: 'Térreo · percurso até a entrada do edifício', pos: [3.35, 1.6, 4.6], look: [1.6, 1.3, -4.5] },
+  { id: 'garagem-b', env: 'garagem', thumb: 'assets/thumbs/garagem-b.webp', title: 'Garagem, vagas', sub: 'Térreo · vagas cobertas numeradas', pos: [-16.3, 1.6, 2.2], look: [-4, 1.05, -2.8] },
+  { id: 'escada', env: 'escada', thumb: 'assets/thumbs/escada.webp', title: 'Escada', sub: 'Do subsolo aos pavimentos', pos: [0.3, 1.6, 1.68], look: [0, 0.7, -1.9] },
+  { id: 'subsolo-a', env: 'subsolo', thumb: 'assets/thumbs/subsolo-a.webp', title: 'Circulação do subsolo', sub: 'Subsolo · elevador, escada e salão', pos: [-2.9, 1.6, 0.4], look: [3.3, 1.2, -0.1] },
+  { id: 'subsolo-b', env: 'subsolo', thumb: 'assets/thumbs/subsolo-b.webp', title: 'Hall do elevador', sub: 'Subsolo · elevador e reservatório', pos: [2.85, 1.6, 0.42], look: [-2.42, 1.25, -0.79] },
 ];
 
 /* ---------------- medidas reais das plantas oficiais ----------------
