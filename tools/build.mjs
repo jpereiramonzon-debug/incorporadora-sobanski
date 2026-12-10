@@ -69,6 +69,7 @@ async function build() {
 
   // ---------- arquivos estáticos ----------
   cpSync(join(ROOT, 'assets'), join(OUT, 'assets'), { recursive: true });
+  cpSync(join(ROOT, 'assets', 'favicon.ico'), join(OUT, 'favicon.ico')); // pedido direto do navegador em /favicon.ico
 
   // ---------- HTML ----------
   const pre = (list, extra = '') => list.map((p) => `<link rel="modulepreload" href="${rel(p)}"${extra}>`).join('\n');
