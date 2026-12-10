@@ -192,7 +192,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   renderer.shadowMap.autoUpdate = false; // a cena é estática: sombras calculadas uma vez
   renderer.shadowMap.needsUpdate = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = 1.12; // fachada mais clara e legível ao entardecer
   const canvas = renderer.domElement;
   canvas.tabIndex = 0;
   canvas.setAttribute('role', 'img');
@@ -200,7 +200,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   container.appendChild(canvas);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0xb48a86, 0.0026);
+  scene.fog = new THREE.FogExp2(0xb48a86, 0.0017); // névoa leve: o prédio não fica turvo
   { // cúpula do céu ao entardecer, com brilho do pôr do sol e estrelas
     const g = new THREE.SphereGeometry(480, 48, 32);
     const stops = [[-1, 0xb48a86], [0, 0xb48a86], [0.05, 0xd9a088], [0.13, 0xa87a8c], [0.27, 0x5a5088], [0.5, 0x232a5c], [1, 0x070d28]];
@@ -229,9 +229,9 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
 
   // céu HDR do entardecer como ambiente: reflexos coerentes em vidros e metais e luz ambiente suave
   scene.environment = skyEnvironment(renderer, { zenith: 0x0d1638, mid: 0x5a5088, horizon: 0xe2a684, ground: 0x241e1a, sunDir: [-0.79, 0.07, 0.6], sunColor: 0xffbf8a, sunPower: 22 });
-  scene.environmentIntensity = 0.55;
-  scene.add(new THREE.HemisphereLight(0x9aa6d8, 0x4a3a30, 0.7));
-  const sun = new THREE.DirectionalLight(0xffc09a, 1.5);
+  scene.environmentIntensity = 0.7;
+  scene.add(new THREE.HemisphereLight(0x9aa6d8, 0x4a3a30, 0.85));
+  const sun = new THREE.DirectionalLight(0xffc09a, 1.9);
   sun.position.set(-34, 17, 26);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(innerWidth < 860 ? 2048 : 3072); // 4096² ocupava 64 MB de GPU; 3072² (36 MB) mantém a nitidez da sombra
@@ -282,7 +282,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   const light = M(0xdcd5cb, { bumpMap: noise, bumpScale: 1.0 });
   const corn = M(0x5d5852, { roughness: 0.85 });
   const glassM = new THREE.MeshPhysicalMaterial({ color: 0x1b2026, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.32, envMapIntensity: 1.4, depthWrite: false });
-  const roomGlow = M(0xf4e7d4, { emissive: 0xffcf96, emissiveIntensity: 0.42, roughness: 0.9 }); // interiores acesos: cortinas e paredes vistas pelas janelas
+  const roomGlow = M(0xf4e7d4, { emissive: 0xffcf96, emissiveIntensity: 0.7, roughness: 0.9 }); // interiores acesos: cortinas e paredes vistas pelas janelas
   const blockGlow = M(0xe9ece6, { emissive: 0xffe6c2, emissiveIntensity: 0.55, roughness: 0.3 });
   // acabamentos do entardecer das imagens oficiais, aplicados pelo nome do material do SketchUp
   const LOOK = {
@@ -682,7 +682,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   const approachPose = (id) => { const sl = slotOf(id); return { az: sl.az, pol: 1.38, rad: 17 / fit(), tx: sl.at[0], ty: SLAB[id[0]] + 1.5, tz: sl.at[1], shift: 0 }; };
   // área livre da tela para a maquete (px): o que sobra entre o botão de voltar, as pílulas e o
   // cartão. O main.js mede os elementos reais e informa; aqui há um padrão até a primeira medida.
-  let safe = null, zoom = 1, studioBase = 20;
+  let safe = null, zoom = 1, studioBase = 20, flat2d = false; // flat2d: unidade mostrada só pela planta 2D
   const ZMIN = 0.4, ZMAX = 1.5;
   const freeBox = () => {
     const s = safe || (W > 860 ? { t: 70, r: Math.min(460, W * 0.42), b: 80, l: 0 } : { t: 170, r: 0, b: H * 0.47, l: 0 });
@@ -779,12 +779,14 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     // voo, dissolve e estúdio. O estado avança a cada atualização de tela; o desenho segue a cadência
     // do tipo de movimento (ver frameDraw)
     if (mode !== 'orbit' || flight || mixAnim) {
+      // unidade aberta só com a planta 2D (opaca, por cima): nada a desenhar até o próximo voo
+      if (flat2d && mode === 'studio' && !flight && !mixAnim) return;
       if (flight) stepFlight(now);
       if (mixAnim) stepMix(now);
       const fading = stepApts(now);
       let quick = !!(flight || mixAnim || fading || drag || pinch), spinS = false, moving = quick;
       if (mode === 'studio' && !flight) {
-        spinS = !calm && !drag && !pinch && now - lastTouch > SPIN_WAIT;
+        spinS = !flat2d && !calm && !drag && !pinch && now - lastTouch > SPIN_WAIT;
         if (spinS) goal.az += dt * 0.05 * spinStep(true, dt); else spinStep(false); // a maquete continua girando devagar sozinha
         goal.rad = studioBase * zoom;
         const ks = 1 - Math.exp(-dt * 6);
@@ -805,7 +807,12 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     if (spinning) goal.az += dt * 0.07 * spinStep(true, dt); else spinStep(false);
     let moving = dirty || hl || Math.abs(fade - (selected ? 1 : 0)) > 0.002;
     for (const p of KEYS) if (Math.abs(goal[p] - cur[p]) > 1e-4) moving = true;
-    if (!moving) return;
+    if (!moving) {
+      // câmera parada: um quadro final na resolução cheia da tela (custo de um quadro só)
+      if (!stillHQ && !holdIntro && now - lastDraw > 180 && qNow < PR - 0.01) { stillHQ = true; useQ(PR); draw(now); }
+      return;
+    }
+    stillHQ = false;
     const k = holdIntro ? 0 : 1 - Math.exp(-dt * (now < slowUntil ? 1.1 : 5.5));
     for (const p of KEYS) cur[p] += (goal[p] - cur[p]) * k;
     fade += ((selected ? 1 : 0) - fade) * k;
@@ -835,7 +842,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   const LV = FORCE ? [FORCE] : (coarse ? [2, 1.75, 1.5, 1.25] : [1.5, 1.3, 1.15, 1, 0.85, 0.75]).filter((q) => q <= PR + 1e-3);
   if (!FORCE && (!LV.length || LV[0] < PR - 1e-3)) LV.unshift(PR);
   const MIN60 = coarse ? 1.25 : 0.85; // abaixo disso a imagem amolece demais: melhor 30 qps nítidos
-  const B60 = 12, B30 = 22; // ms de GPU por quadro: deixa folga para o navegador compor a página
+  const B60 = 12, B30 = 26; // ms de GPU por quadro: deixa folga para o navegador compor a página
   const SIG = `${screen.width}x${screen.height}@${devicePixelRatio}|${coarse}`;
   const saved = (() => { try { const o = JSON.parse(localStorage.getItem('sb3d') || 'null'); return o?.sig === SIG ? o : null; } catch { return null; } })();
   let kCost = saved?.k ?? (coarse ? 6 : 2); // ms de GPU por quadro com 1 px interno por px de CSS (∝ q²)
@@ -857,6 +864,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     film.uniforms.uSharp.value = q < PR - 0.01 ? Math.min(0.8, (PR - q) / PR * 1.6) : 0; // nitidez só abaixo da tela
   };
   // ritmo: mede o intervalo real entre quadros desenhados em sequência
+  let stillHQ = false;
   let cls = 'slow', lastQuick = -1e9, runCls = '', pWin = 0, pLate = 0, okRun = 0, probedAt = -1e9, slowedAt = -1e9;
   function slower(now) {
     if (FORCE) return;
@@ -1043,8 +1051,10 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
       hovered = null; paint(); onHover(null);
       homeAz = goal.az; selected = null; panelOpen = false; fade = 0;
       const a = apt(slotOf(id).plan);
-      precompileStudio();
-      warmUp(true); // clique antes do pré-carregamento terminar: prepara tudo agora, antes do voo (nunca no meio do dissolve)
+      // com a planta 2D por cima (onCover), a maquete 3D do estúdio nunca aparece: nada a preparar,
+      // e o clique não trava. Sem ela, prepara o estúdio agora, antes do voo (nunca no meio do dissolve)
+      flat2d = !!onCover;
+      if (!flat2d) { precompileStudio(); warmUp(true); }
       unit = id; mode = 'fly';
       for (const o of apts.values()) if (o !== a) setOpacity(o, 0);
       place(a, id); setOpacity(a, 1);
@@ -1054,7 +1064,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
         progress: (t) => {
           // a planta 2D cobre a tela antes de a maquete 3D aparecer: a transição vai do prédio direto à planta
           // (a troca para o estúdio só começa depois que a planta terminou de cobrir, mesmo se um quadro travar)
-          if (!covered && t > 0.35) { covered = true; onCover?.(); setTimeout(() => { if (!mixed) { mixed = true; fadeMix(1, 600); } }, onCover ? 1300 : 0); }
+          if (!covered && t > 0.04) { covered = true; if (flat2d) onCover(); else { mixed = true; fadeMix(1, 600); } }
         },
         done: () => {
           let told = false;
@@ -1090,7 +1100,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
           fly({ az: homeAz, pol: 1.5, rad: baseRad, tx: 0, ty: HOME_Y, tz: 0, shift: 0 }, 1100, {
             progress: (t) => { if (!landed && t > 0.5) { landed = true; onLanding?.(); } },
             done: () => {
-              mode = 'orbit'; unit = null; Object.assign(goal, cur); touched();
+              mode = 'orbit'; unit = null; flat2d = false; Object.assign(goal, cur); touched();
               for (const o of apts.values()) setOpacity(o, 0);
               composerB.renderTarget1.dispose(); composerB.renderTarget2.dispose(); // libera a memória do estúdio
               onDone?.();

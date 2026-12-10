@@ -366,7 +366,7 @@ function enterUnit(id) {
   UNIT_UI.forEach((el) => { el.hidden = false; });
   measureSafe();
   // voo até a unidade; o cartão entra quando a câmera assenta no estúdio
-  if (!viewer.focusUnit(id, { onCover: () => reveal(unitPlan), onStudio: () => UNIT_UI.forEach(reveal) })) { unitId = null; UNIT_UI.forEach((el) => { el.hidden = true; }); return; }
+  if (!viewer.focusUnit(id, { onCover: () => { reveal(unitPlan); setTimeout(() => { if (unitId === id) [unitCard, unitSwitch].forEach(reveal); }, 500); }, onStudio: () => UNIT_UI.forEach(reveal) })) { unitId = null; UNIT_UI.forEach((el) => { el.hidden = true; }); return; }
   tip.classList.remove('on'); tip.dataset.cur = ''; window.SobanskiCursor?.set('');
   if (scrollY > 2) (window.__lenis ? window.__lenis.scrollTo(0, { duration: 0.8 }) : scrollTo({ top: 0, behavior: 'smooth' }));
   lockScroll(true);
