@@ -27,7 +27,7 @@ const FEAT = {
   elev: 'Elevador: mais comodidade no dia a dia.',
 };
 
-const G2 = 'Garagem e circulação';
+const G2 = 'Garagem';
 // placa/pintura com texto (sinalização de vagas, andares e portas)
 const label = (txt, { fg = '#2b2b2d', bg = '#f2efe9', font = '600 54px sans-serif' } = {}) => ctex(`lbl:${txt}:${fg}:${bg}:${font}`, 512, 160, (c, w, h) => {
   if (bg) { c.fillStyle = bg; c.fillRect(0, 0, w, h); } else c.clearRect(0, 0, w, h);
@@ -67,7 +67,7 @@ export const ENVS = {
       chandelierGlobes(g, { x: -0.45, z: -0.95, y: 1.95, ceil: H, n: 8, span: 0.6 });
       // estar: sofá branco voltado para o painel da TV, aparador preto e branco atrás
       sofa(g, { x: 0.85, z: 0.55, ry: Math.PI / 2, len: 2.0, color: 0xf2efe9, pillows: [0xf2efe9, 0xe6e1d8] });
-      const ap = solid(grp(g, 0.2, 0, 0.55));
+      const ap = solid(grp(g, 0.2, 0, 0.55)); ap.userData.kind = 'aparador';
       box(ap, M(0xf1eeea, { roughness: 0.3 }), 0.3, 0.03, 1.6, 0, 0.75, 0);
       box(ap, M(0xf1eeea, { roughness: 0.3 }), 0.28, 0.02, 1.55, 0, 0.18, 0);
       for (const [lx, lz] of [[-0.13, -0.78], [0.13, -0.78], [-0.13, 0.78], [0.13, 0.78]]) box(ap, blackMetal(), 0.02, 0.75, 0.02, lx, 0, lz);
@@ -600,7 +600,7 @@ export const ENVS = {
     pois: [
       { p: [-1.6, 1.7, -2.8], t: 'Churrasqueira', d: 'Churrasqueira em tijolinho com balcão gourmet.' },
       { p: [-1.2, 1.3, -1.9], t: 'Balcão gourmet', d: 'Balcão com banquetas para receber os convidados.', go: 'salao-a' },
-      { p: [-2.2, 1.6, 3.4], t: 'Ir para a circulação', d: 'Circulação do subsolo com elevador e escada.', go: 'subsolo-b' },
+      { p: [-2.2, 1.6, 3.4], t: 'Ir para o hall', d: 'Hall de entrada com elevador.', go: 'hall-a' },
     ],
   },
   hall: {
@@ -704,8 +704,8 @@ export const ENVS = {
     },
     pois: [
       { p: [0.9, 1.6, -2.4], t: 'Elevador', d: FEAT.elev },
-      { p: [-1.45, 1.4, -0.6], t: 'Escada', d: 'Escada com guarda-corpo em metal preto.', go: 'escada' },
-      { p: [-2.7, 0.5, -0.6], t: 'Descer ao subsolo', d: 'Escada para o subsolo: salão de festas, área kids e pet.', go: 'subsolo-a' },
+      { p: [-1.45, 1.4, -0.6], t: 'Escada', d: 'Escada com guarda-corpo em metal preto.' },
+      { p: [-2.7, 0.5, -0.6], t: 'Escada para o subsolo', d: 'Desce ao subsolo, onde ficam o salão de festas, a área kids e a área pet.' },
       { p: [-1.3, 1.5, 3.2], t: 'Ir para a garagem', d: 'Vagas cobertas e percurso acessível até a entrada.', go: 'garagem-a' },
       { p: [0.0, 2.2, 1.5], t: 'Fachada em arcos', d: 'Portas de vidro em arco com caixilhos pretos e piso em ladrilho hidráulico.', go: 'hall-b' },
       { p: [1.2, 1.5, 3.0], t: 'Ir para o salão de festas', d: 'Salão com churrasqueira e mesas.', go: 'salao-b' },
@@ -820,7 +820,7 @@ export const ENVS = {
       { p: [-1.0, 1.5, 3.6], t: 'Área pet', d: 'Gramado e circuito para os pets.', go: 'pet' },
     ],
   },
-  /* ------------------------------------------------ Garagem e circulação
+  /* ------------------------------------------------ Garagem
      Medidas das plantas do térreo e do subsolo (projeto arquitetônico, prancha 01). */
   garagem: {
     name: 'Garagem', group: G2, h: 3.0, outdoor: 'sky', lightK: 0.9,
@@ -909,106 +909,6 @@ export const ENVS = {
       { p: [9.8, 1.6, -2.6], t: 'Depósito e bicicletário', d: 'Depósito, bicicletário e central de gás junto à garagem.' },
     ],
   },
-  escada: {
-    name: 'Escada', group: G2, h: 2.88,
-    bounds: [-1.0, 1.0, 1.2, 1.7], sun: [2, 8, 3],
-    build(g) {
-      const W = 2.55, z0 = -1.95, z1 = 1.95, R = 0.18, T = 0.25, F = 1.2, Y0 = -3.05, Y1 = 4.5;
-      const wallM = paint(0xf0ede7), stone = M(0xffffff, { map: rep(TX.concrete('#e2ded6'), 0.8), roughness: 0.45 }), nose = M(0x3a3a3c, { roughness: 0.7 });
-      plane(g, wallM, W, Y1 - Y0, 0, (Y0 + Y1) / 2, z0);
-      plane(g, wallM, W, Y1 - Y0, 0, (Y0 + Y1) / 2, z1, { ry: Math.PI });
-      plane(g, wallM, z1 - z0, Y1 - Y0, -W / 2, (Y0 + Y1) / 2, 0, { ry: Math.PI / 2 });
-      plane(g, wallM, z1 - z0, Y1 - Y0, W / 2, (Y0 + Y1) / 2, 0, { ry: -Math.PI / 2 });
-      plane(g, paint(0xf6f4f0), W, z1 - z0, 0, Y1, 0, { rx: Math.PI / 2 });
-      plane(g, stone, W, z1 - z0, 0, Y0 + 0.01, 0, { rx: -Math.PI / 2 });
-      // patamares: subsolo, intermediário de baixo, térreo, intermediário de cima e 1º pavimento
-      for (const [y, za, zb] of [[-2.88, 1.0, z1], [-1.44, z0, -1.0], [0, 1.0, z1], [1.44, z0, -1.0], [2.88, 1.0, z1]]) {
-        const f = box(g, stone, W, 0.18, zb - za, 0, y - 0.18, (za + zb) / 2);
-        if (y === 0) f.userData.floor = true;
-      }
-      // lances: [x do centro, y inicial, z inicial, sentido em z, sobe (+1) ou desce (-1)]
-      const rail = blackMetal();
-      for (const [xc, y0, zs, dz, dy] of [[-0.675, 0, 1.0, -1, 1], [0.675, 1.44, -1.0, 1, 1], [0.675, 0, 1.0, -1, -1], [-0.675, -1.44, -1.0, 1, -1]]) {
-        for (let i = 0; i < 8; i++) {
-          const top = y0 + dy * (i + 1) * R, prev = y0 + dy * i * R, zc = zs + dz * (i + 0.5) * T;
-          box(g, stone, F, 0.04, T + 0.02, xc, top - 0.04, zc);
-          box(g, nose, F - 0.1, 0.005, 0.05, xc, top, zc - dz * (T / 2 - 0.04) * (dy > 0 ? 1 : -1), { cast: false });
-          box(g, stone, F, R, 0.02, xc, Math.min(top, prev), zs + dz * i * T);
-        }
-        // laje inclinada sob o lance e corrimãos (lado do vão e lado da parede)
-        const L = Math.hypot(8 * T, 8 * R), ang = Math.atan2(-dy * R, dz * T), ym = y0 + dy * 4 * R, zm = zs + dz * 4 * T;
-        const sl = box(g, stone, F, 0.14, L, xc, 0, zm); sl.position.y = ym - 0.2; sl.rotation.x = ang;
-        for (const xr of [xc - Math.sign(xc) * 0.6, xc + Math.sign(xc) * 0.58]) {
-          const hr = box(g, rail, 0.04, 0.04, L + 0.1, xr, 0, zm, { cast: false }); hr.position.y = ym + 0.92; hr.rotation.x = ang;
-          if (Math.abs(xr) < 0.2) for (let k = 0; k <= 8; k += 2) box(g, rail, 0.025, 0.92, 0.025, xr, y0 + dy * Math.max(1, k) * R - (dy < 0 ? 0 : 0), zs + dz * (Math.max(0.5, k - 0.5)) * T, { cast: false });
-        }
-      }
-      // portas corta-fogo e sinalização dos andares
-      for (const [y, txt] of [[-2.88, 'SUBSOLO'], [0, 'TÉRREO'], [2.88, '1º PAVIMENTO']]) {
-        const lv = grp(g, 0, y, 0);
-        door(lv, { x: 0.55, z: z1 - 0.01, ry: Math.PI, w: 0.9, color: 0xb9b4aa });
-        plane(lv, M(0xffffff, { map: label(txt, { fg: '#f4f1ea', bg: '#2b2b2d' }), roughness: 0.6 }), 0.7, 0.2, -0.55, 1.75, z1 - 0.01, { ry: Math.PI });
-        plane(lv, M(0xffffff, { map: label(txt, { fg: '#2b2b2d', bg: null, font: '600 56px sans-serif' }), transparent: true, roughness: 0.6 }), 1.2, 0.22, -W / 2 + 0.01, 1.6, 1.5, { ry: Math.PI / 2 });
-        const pl = grp(lv, 0, 2.55, 1.5);
-        cyl(pl, M(0xffffff, { roughness: 0.4 }), 0.16, 0.16, 0.04, 0, 0, 0, { cast: false });
-        cyl(pl, glow(0xfff1d8, 3), 0.13, 0.13, 0.005, 0, -0.003, 0, { cast: false });
-        const lamp = new THREE.PointLight(0xfff0dc, 4, 6, 2); lamp.position.set(0, 2.4, 1.3); lv.add(lamp);
-      }
-      plane(g, M(0xffffff, { map: label('↑ PAVIMENTOS', { fg: '#2b2b2d', bg: null, font: '600 60px sans-serif' }), transparent: true, roughness: 0.6 }), 1.1, 0.22, -0.65, 2.35, z0 + 0.01);
-      plane(g, M(0xffffff, { map: label('↓ SUBSOLO', { fg: '#2b2b2d', bg: null, font: '600 60px sans-serif' }), transparent: true, roughness: 0.6 }), 1.0, 0.22, 0.65, -0.55, z0 + 0.01);
-      for (const y of [-1.44, 1.44]) { const L = new THREE.PointLight(0xfff0dc, 3, 5, 2); L.position.set(0, y + 2.2, -1.5); g.add(L); wallLamp(g, { x: 0, y: y + 2.3, z: z0 + 0.01 }); }
-    },
-    pois: [
-      { p: [-0.675, 1.25, -0.6], t: 'Subir aos apartamentos', d: 'Escada que liga o subsolo, o térreo e os pavimentos.', go: 't01-sala' },
-      { p: [0.675, -0.45, -0.6], t: 'Descer ao subsolo', d: 'Circulação com elevador, salão de festas e áreas de lazer.', go: 'subsolo-a' },
-      { p: [-1.2, 1.1, 0.4], t: 'Escada do edifício', d: 'Corrimãos dos dois lados, degraus com faixa de borda e iluminação em todos os patamares.' },
-      { p: [0.55, 1.5, 1.9], t: 'Voltar à recepção', d: 'Hall de entrada com elevador.', go: 'hall-a' },
-    ],
-  },
-  subsolo: {
-    name: 'Circulação do subsolo', group: G2, h: 2.6,
-    bounds: [-3.0, 3.0, -0.48, 0.5], sun: [2, 6, 4],
-    build(g) {
-      const W = 6.64, D = 1.58, H = 2.6, wm = paint(0xf1ede6);
-      shell(g, { w: W, d: D, h: H, floor: porcelainFloor(W, D, '#dcd7ce'), walls: wm });
-      // elevador (1,80 x 1,80 na planta) na parede norte, à esquerda
-      const ev = grp(g, -2.42, 0, -D / 2), frame = woodM('#a97a50', 1, 2.5), steel = metal(0xc9cbcd, 0.25);
-      box(ev, frame, 0.3, H, 0.06, -0.6, 0, 0.03);
-      box(ev, frame, 0.3, H, 0.06, 0.6, 0, 0.03);
-      box(ev, frame, 0.9, H - 2.1, 0.06, 0, 2.1, 0.03);
-      for (const s of [-1, 1]) box(ev, steel, 0.45, 2.1, 0.03, s * 0.226, 0, 0.02);
-      box(ev, M(0x222222), 0.004, 2.1, 0.035, 0, 0, 0.02, { cast: false });
-      box(ev, M(0x111111, { roughness: 0.3 }), 0.08, 0.16, 0.012, 0.6, 1.05, 0.065, { cast: false });
-      box(ev, glow(0xffffff, 2), 0.025, 0.025, 0.005, 0.6, 1.12, 0.073, { cast: false });
-      plane(ev, M(0xffffff, { map: label('S', { fg: '#ff9a3c', bg: '#111111', font: 'bold 110px sans-serif' }) }), 0.12, 0.08, 0, 2.2, 0.065);
-      // reservatório de água (porta técnica) e porta do salão de festas no fim do corredor
-      door(g, { x: 0.45, z: -D / 2 + 0.005, w: 0.7, color: 0x9b9a96 });
-      plane(g, M(0xffffff, { map: label('RESERVATÓRIO', { fg: '#2b2b2d', bg: '#e3b62b' }), roughness: 0.6 }), 0.6, 0.15, 0.45, 2.3, -D / 2 + 0.02);
-      const sd = door(g, { x: W / 2 - 0.005, z: 0, ry: -Math.PI / 2, w: 0.9, color: 0xa97a50 });
-      plane(sd, glass({ opacity: 0.3 }), 0.18, 1.5, -0.2, 1.1, 0.045);
-      plane(g, M(0xffffff, { map: label('SALÃO DE FESTAS', { fg: '#c9a45c', bg: '#1b1b1d', font: '500 60px serif' }), roughness: 0.5 }), 0.9, 0.18, W / 2 - 0.01, 2.35, 0, { ry: -Math.PI / 2 });
-      door(g, { x: -W / 2 + 0.005, z: 0, ry: Math.PI / 2, w: 0.9, color: 0xb9b4aa });
-      plane(g, M(0xffffff, { map: label('ESCADA', { fg: '#f4f1ea', bg: '#2b2b2d' }), roughness: 0.6 }), 0.5, 0.15, -W / 2 + 0.01, 2.35, 0, { ry: Math.PI / 2 });
-      // parede sul: quadros e arandelas
-      frameArt(g, { x: -0.8, y: 1.5, z: D / 2 - 0.02, ry: Math.PI, seed: 3 });
-      frameArt(g, { x: 0.9, y: 1.5, z: D / 2 - 0.02, ry: Math.PI, seed: 8 });
-      for (const x of [-2.0, 0.05, 2.1]) wallLamp(g, { x, y: 2.05, z: D / 2 - 0.01, ry: Math.PI });
-      plant(g, { x: 2.95, z: 0.5, h: 1.2, potR: 0.17, pot: 0x2f2f30, seed: 17 });
-      // sanca com LED ao longo do corredor
-      const led = glow(0xffd9a3, 2.6);
-      box(g, led, W - 0.4, 0.012, 0.02, 0, H - 0.02, -0.52, { cast: false });
-      box(g, led, W - 0.4, 0.012, 0.02, 0, H - 0.02, 0.52, { cast: false });
-      spots(g, [[-2.4, 0], [-0.8, 0], [0.8, 0], [2.4, 0]], H);
-      for (const x of [-2, 1.5]) { const L = new THREE.PointLight(0xfff0dc, 2.5, 6, 2); L.position.set(x, H - 0.3, 0); g.add(L); }
-    },
-    pois: [
-      { p: [-2.42, 1.9, -0.75], t: 'Elevador', d: FEAT.elev + ' Liga o subsolo ao térreo e aos pavimentos.' },
-      { p: [-2.42, 1.2, -0.7], t: 'Subir de elevador', d: 'Hall de entrada no térreo.', go: 'hall-a' },
-      { p: [0.45, 1.5, -0.75], t: 'Reservatório de água', d: 'Reservatório inferior com porta de acesso técnico.' },
-      { p: [3.25, 1.5, 0], t: 'Salão de festas', d: 'Salão com churrasqueira e mesas.', go: 'salao-b' },
-      { p: [-3.25, 1.5, 0], t: 'Escada', d: 'Escada para o térreo e os pavimentos.', go: 'escada' },
-    ],
-  },
 };
 
 // uma entrada por foto de referência: ambiente, ponto de vista e textos do menu
@@ -1041,9 +941,6 @@ export const SHOTS = [
   { id: 'kids-b', env: 'kids', photo: 'assets/social-kids-b.webp', title: 'Área kids, jardim', sub: 'Jardim vertical e piso intertravado', pos: [-0.9, 1.5, 3.6], look: [0.9, 0.9, -3.6] },
   { id: 'garagem-a', env: 'garagem', thumb: 'assets/thumbs/garagem-a.webp', title: 'Garagem', sub: 'Térreo · percurso até a entrada do edifício', pos: [3.35, 1.6, 4.6], look: [1.6, 1.3, -4.5] },
   { id: 'garagem-b', env: 'garagem', thumb: 'assets/thumbs/garagem-b.webp', title: 'Garagem, vagas', sub: 'Térreo · vagas cobertas numeradas', pos: [-16.3, 1.6, 2.2], look: [-4, 1.05, -2.8] },
-  { id: 'escada', env: 'escada', thumb: 'assets/thumbs/escada.webp', title: 'Escada', sub: 'Do subsolo aos pavimentos', pos: [0.3, 1.6, 1.68], look: [0, 0.7, -1.9] },
-  { id: 'subsolo-a', env: 'subsolo', thumb: 'assets/thumbs/subsolo-a.webp', title: 'Circulação do subsolo', sub: 'Subsolo · elevador, escada e salão', pos: [-2.9, 1.6, 0.4], look: [3.3, 1.2, -0.1] },
-  { id: 'subsolo-b', env: 'subsolo', thumb: 'assets/thumbs/subsolo-b.webp', title: 'Hall do elevador', sub: 'Subsolo · elevador e reservatório', pos: [2.85, 1.6, 0.42], look: [-2.42, 1.25, -0.79] },
 ];
 
 /* ---------------- medidas reais das plantas oficiais ----------------
@@ -1062,10 +959,23 @@ const REAL = {
 };
 const EYE = 1.6;
 // [x, z, raio, dx, dz] em medidas antigas, aplicado antes do ajuste
-const NUDGE = { 't01-estar': [[0.2, 0.55, 0.15, 0.62, 0.25]] };
+const NUDGE = {};
+// cômodos um pouco mais folgados que a planta (12%): com as medidas exatas e a câmera na altura
+// dos olhos, os ambientes pareciam apertados. Os móveis continuam no tamanho real
+const ROOMY = 1.12;
+// depois do ajuste: o aparador fica encostado atrás do sofá (antes ele caía dentro do sofá)
+const AFTER = {
+  't01-estar'(g) {
+    const sofa = g.children.find((c) => c.userData.kind === 'sofa'), ap = g.children.find((c) => c.userData.kind === 'aparador');
+    if (!sofa || !ap) return;
+    const b = new THREE.Box3().setFromObject(sofa);
+    ap.position.x = b.min.x - 0.2; ap.position.z = (b.min.z + b.max.z) / 2;
+  },
+};
 // pontos de vista refeitos para o cômodo real (como o fotógrafo, do canto oposto)
 const VIEW = { 't01-sala': { pos: [2.35, 1.6, 1.5], look: [-1.7, 1.25, -1.55] } };
-for (const [id, [[w0, d0], [w1, d1]]] of Object.entries(REAL)) {
+for (const [id, [[w0, d0], [wr, dr]]] of Object.entries(REAL)) {
+  const w1 = wr * ROOMY, d1 = dr * ROOMY;
   const e = ENVS[id], build = e.build, nudge = NUDGE[id] || [];
   e.build0 = build; // montagem original (medidas da foto), usada pelo tour do projeto
   e.build = (g) => {
@@ -1073,6 +983,7 @@ for (const [id, [[w0, d0], [w1, d1]]] of Object.entries(REAL)) {
     // ajustes finos: peças que, no cômodo real, ficam junto de outra (ex.: aparador atrás do sofá)
     for (const c of g.children) for (const [x, z, r, dx, dz] of nudge) if (Math.hypot(c.position.x - x, c.position.z - z) < r) { c.position.x += dx; c.position.z += dz; }
     refit(g, [w0, d0], [w1, d1]);
+    AFTER[id]?.(g);
   };
   const [x0, x1, z0, z1] = e.bounds;
   e.bounds = [x0 * w1 / w0, x1 * w1 / w0, z0 * d1 / d0, z1 * d1 / d0];

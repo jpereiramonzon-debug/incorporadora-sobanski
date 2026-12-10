@@ -306,7 +306,7 @@ const veil = $('loading');
 const photoBox = $('photo'), photoImg = $('photoImg'), photoBtn = $('photoBtn');
 let photoOn = false, photoReq = 0;
 async function showPhoto(s) {
-  if (!s.photo) return; // ambientes sem foto de divulgação (garagem, escada, subsolo): só o 3D
+  if (!s.photo) return; // ambientes sem foto de divulgação (garagem): só o 3D
   return; // modo foto em tela cheia desativado (a foto de referência fica só no cantinho)
   const req = ++photoReq;
   await avifReady; // detecção do AVIF (milissegundos; só espera na primeira foto)
