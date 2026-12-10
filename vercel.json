@@ -46,7 +46,7 @@
       ]
     },
     {
-      "source": "/(styles|tour|projeto)-(.*).css",
+      "source": "/(styles|tour)-(.*).css",
       "headers": [
         {
           "key": "Cache-Control",
@@ -71,6 +71,18 @@
           "value": "public, max-age=31536000, immutable"
         }
       ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/projeto.html",
+      "destination": "/tour.html",
+      "permanent": false
+    },
+    {
+      "source": "/projeto",
+      "destination": "/tour.html",
+      "permanent": false
     }
   ]
 }

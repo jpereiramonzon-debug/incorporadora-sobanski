@@ -14,7 +14,6 @@ const SOCIAL = [
   ['assets/social-salao-a.webp', 'Salão de festas', 'Salão de festas com churrasqueira e bancada'],
   ['assets/social-salao-b.webp', 'Salão de festas', 'Salão de festas com mesas e churrasqueira ao fundo'],
   ['assets/social-hall-a.webp', 'Hall de entrada com elevador', 'Hall de entrada com escada e elevador'],
-  ['assets/social-hall-b.webp', 'Hall de entrada com elevador', 'Hall de entrada com portas de vidro em arco e elevador'],
   ['assets/social-pet.webp', 'Área pet', 'Área pet com gramado e brinquedos'],
   ['assets/social-pet-banho.webp', 'Pet banho', 'Espaço pet banho com cuba e ducha'],
   ['assets/social-kids-a.webp', 'Área kids', 'Área kids com brinquedos e gira-gira'],
@@ -26,7 +25,6 @@ const SUBSOLO = SOCIAL.filter(([, cap]) => !cap.startsWith('Hall'));
 const TERREO = [
   ['assets/fachada-entardecer.webp', 'Estacionamento', 'Estacionamento coberto sob o edifício, com acesso pela rua'],
   ['assets/social-hall-a.webp', 'Hall de entrada com elevador', 'Hall de entrada com escada e elevador'],
-  ['assets/social-hall-b.webp', 'Hall de entrada com elevador', 'Hall de entrada com portas de vidro em arco e elevador'],
   ['assets/vista-frente.webp', 'Acesso pela rua', 'Fachada com o letreiro, o portão de pedestres e o portão da garagem'],
 ];
 const SOCIAL_AREAS = ['Salão de festas', 'Área pet', 'Pet banho', 'Área kids'];
@@ -34,7 +32,6 @@ const GROUND_AREAS = ['Estacionamento', 'Bicicletário', 'Hall de entrada com el
 
 const MODELS = {
   t01: {
-    plan: true,
     name: 'Apartamento Tipo 01',
     short: 'Tipo 01',
     tour: 'ap01-sala',
@@ -53,7 +50,6 @@ const MODELS = {
     ],
   },
   t02: {
-    plan: true,
     name: 'Apartamento Tipo 02',
     short: 'Tipo 02',
     tour: 'ap02-cozinha',
@@ -71,7 +67,6 @@ const MODELS = {
     ],
   },
   t03: {
-    plan: true,
     plans: [['t03', '3D 03'], ['t05', '3D 05']],
     name: 'Apartamento Tipo 03 e 05',
     short: 'Tipo 03 e 05',
@@ -93,7 +88,6 @@ const MODELS = {
     ],
   },
   t04: {
-    plan: true,
     tour: 'ap04-sala',
     name: 'Apartamento Tipo 04',
     short: 'Tipo 04',
@@ -180,7 +174,7 @@ const viewModel = (f, m) => `
   <p class="lead">${m.tagline}</p>
   ${m.media ? `
   <figure class="media" id="media"></figure>
-  <div class="thumbs" role="group" aria-label="Planta em 3D, planta e fotos">
+  <div class="thumbs" role="group" aria-label="Planta e fotos">
     ${m.plan ? (m.plans || [[null, '3D']]).map(([pid, lb], k) => `<button type="button" data-i="3d${pid ? ':' + pid : ''}" aria-label="Planta em 3D${pid ? ' do ' + lb.replace('3D ', 'Tipo ') : ''}" aria-pressed="${k === 0}"><b>${lb}</b></button>`).join('') : ''}${m.media.map(([src, cap], i) =>
     `<button type="button" data-i="${i}" aria-label="${cap}" aria-pressed="${!m.plan && i === 0}"><img src="${thumb(src)}" alt="" loading="lazy"></button>`).join('')}</div>
   <dl class="specs">${m.specs.map(([v, l]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join('')}</dl>

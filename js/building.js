@@ -249,7 +249,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   const muro = M(0xb5ab9c, { bumpMap: noise, bumpScale: 1 });
   const metal = M(0x1b1b1d, { roughness: 0.55, metalness: 0.4 });
   const glow = (hex, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k) });
-  const led = glow(0xffd29a, 1.7);
+  const led = glow(0xffd29a, 1.15); // faixa de LED: brilho contido, sem apagar as esquadrias em volta
   const lamp = glow(0xffe2b8, 3.2);
 
   const box = (w, h, d, mat, x, y, z, shadow = true) => {
@@ -351,14 +351,22 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   const dark = M(0x76716b, { bumpMap: noise, bumpScale: 1.2 });
   const light = M(0xdcd5cb, { bumpMap: noise, bumpScale: 1.0 });
   const corn = M(0x5d5852, { roughness: 0.85 });
-  const glassM = new THREE.MeshPhysicalMaterial({ color: 0x1b2026, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.32, envMapIntensity: 1.4, depthWrite: false });
-  const roomGlow = M(0xf4e7d4, { emissive: 0xffcf96, emissiveIntensity: 0.7, roughness: 0.9 }); // interiores acesos: cortinas e paredes vistas pelas janelas
+  const glassM = new THREE.MeshPhysicalMaterial({ color: 0x1b2026, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.14, envMapIntensity: 1.4, depthWrite: false });
+  // interiores acesos (cortinas vistas pelas janelas): a cor vem quase toda da luz interna, então todas
+  // as janelas ficam com o mesmo brilho, estejam no sol, na sombra do recuo ou do outro lado do prédio
+  const roomGlow = M(0x3b352f, { emissive: 0xffcf96, emissiveIntensity: 0.78, roughness: 0.9 });
+  roomGlow.userData.flat = true;
+  // portão da garagem e ferragens do muro da frente: grafite com leve brilho (no modelo era preto puro,
+  // sem nenhuma forma visível)
+  const graphite = M(0x34332f, { roughness: 0.48, metalness: 0.35, name: 'look-graphite' });
   const blockGlow = M(0xe9ece6, { emissive: 0xffe6c2, emissiveIntensity: 0.55, roughness: 0.3 });
   // acabamentos do entardecer das imagens oficiais, aplicados pelo nome do material do SketchUp
   const LOOK = {
     Color_M02: dark, __Color_M01_1: light, Color_M01: light, Color_M08: corn, __Color_009_5: corn,
     Color_E05: roomGlow, bloco_de_vidro_2: blockGlow,
   };
+  Object.assign(dark, { name: 'look-dark' }); Object.assign(light, { name: 'look-light' }); Object.assign(corn, { name: 'look-corn' });
+  Object.assign(roomGlow, { name: 'look-room' }); Object.assign(blockGlow, { name: 'look-block' }); glassM.name = 'look-glass';
   // corrimão, travessa de baixo e montantes reais em cada painel de guarda-corpo: o ferro ganha
   // volume e continua legível quando o prédio gira e o painel fica de lado
   function railBars(root) {
@@ -400,10 +408,47 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     for (const x of [-3.4, 3.4]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.4), wash); w.rotation.y = Math.PI; w.position.set(x, -1.6, -15.42); scene.add(w); }
   }
 
+  // esquadrias de 2 folhas: no modelo exportado só veio o caixilho de cima (as folhas param ~0,58 m acima
+  // do peitoril e a parte de baixo ficava só com a cortina). Completa a parte fixa de baixo de cada folha:
+  // montantes, travessa no peitoril e travessa no encontro com a folha de cima
+  function windowBottoms(root) {
+    const list = [], M4 = new THREE.Matrix4(), bb = new THREE.Box3(), s = new THREE.Vector3(), c = new THREE.Vector3();
+    root.updateMatrixWorld(true);
+    root.traverse((o) => {
+      if (!o.isInstancedMesh || !/^ID14547$/.test(o.name)) return;
+      o.geometry.computeBoundingBox();
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, M4); bb.copy(o.geometry.boundingBox).applyMatrix4(M4.premultiply(o.matrixWorld));
+        bb.getSize(s); bb.getCenter(c);
+        const alongX = s.x >= s.z, w = alongX ? s.x : s.z, d = Math.max(0.035, alongX ? s.z : s.x), h = 0.58, y0 = bb.min.y - h, t = 0.05;
+        const put = (off, y, bw, bh) => list.push([alongX ? c.x + off : c.x, y, alongX ? c.z : c.z + off, alongX ? bw : d, bh, alongX ? d : bw]);
+        for (const k of [-1, 1]) put(k * (w / 2 - t / 2), y0 + h / 2, t, h); // montantes
+        put(0, y0 + t / 2, w, t); // travessa de baixo
+        put(0, bb.min.y - t / 2, w, t); // travessa do meio
+      }
+    });
+    if (!list.length) return;
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), LOOK.Color_M08, list.length), o = new THREE.Object3D();
+    list.forEach(([x, y, z, sx, sy, sz], i) => { o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+    im.castShadow = true; im.receiveShadow = true; scene.add(im);
+  }
+
+  // muro da placa na frente (entre o portão da garagem e o portão de ferro): no modelo era um bloco preto.
+  // Como nas imagens oficiais: muro claro com a placa "Edifício Santa Ana" e as bandeiras
+  function frontSign() {
+    const x0 = -2.27, x1 = 0.74, z = 23.675, y1 = 2.09;
+    const wallFace = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1), light);
+    wallFace.position.set((x0 + x1) / 2, y1 / 2, z); wallFace.receiveShadow = true; scene.add(wallFace);
+    const signM = new THREE.MeshStandardMaterial({ map: signTex(), roughness: 0.85, name: 'look-sign' });
+    signM.map.colorSpace = THREE.SRGBColorSpace;
+    const sw = 2.5, sign = new THREE.Mesh(new THREE.PlaneGeometry(sw, sw * 310 / 1024), signM);
+    sign.position.set((x0 + x1) / 2, 1.05, z + 0.012); sign.receiveShadow = true; scene.add(sign);
+  }
+
   // faixas de LED das imagens oficiais: sob as lajes da coluna de varandas da frente, dobrando a
   // quina esquerda até a coluna de tijolo de vidro, com a luz lavando a parede lateral
   function ledStrips() {
-    const wash = new THREE.MeshBasicMaterial({ map: washTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+    const wash = new THREE.MeshBasicMaterial({ map: washTex(), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
     for (const y of [2.94, 5.94, 8.94, 11.9]) {
       box(4.46, 0.045, 0.05, led, -2.87, y, 14.42, false); // frente (varandas)
       box(0.05, 0.045, 4.44, led, -5.1, y, 12.2, false); // lateral até o tijolo de vidro
@@ -414,6 +459,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   const predioReady = loadPredio('assets/predio.glb', {
     onMaterial(m) {
       if (LOOK[m.name]) return LOOK[m.name];
+      if (m.name === 'Color_5') return graphite;
       if (/vidro|glass/i.test(m.name) && m.name !== 'bloco_de_vidro_2') return glassM;
       if (m.name === 'guarda-corpo') { // painel com a imagem do ferro trabalhado: recorte suave (alpha-to-coverage + MSAA), sem cintilar ao girar
         m.side = THREE.DoubleSide; m.metalness = 0.55; m.roughness = 0.4;
@@ -429,6 +475,8 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     scene.add(g);
     enhanceMaterials(g, { normalScale: 0.6, anisotropy: renderer.capabilities.getMaxAnisotropy() });
     railBars(g);
+    windowBottoms(g);
+    frontSign();
     ledStrips();
     subsoloLights();
     renderer.shadowMap.needsUpdate = true; dirty = true;
@@ -1092,6 +1140,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     get az() { return cur.az; },
     get cam() { return [camera.position.x, camera.position.y, camera.position.z, cur.az, goal.az]; },
     setAz(a) { cur.az = goal.az = a; touched(); dirty = true; }, // diagnóstico: vista fixa
+    get scene() { return scene; }, // diagnóstico
     probe(x, z) { // diagnóstico: o que há no chão em (x, z), olhando de cima
       const rc = new THREE.Raycaster(new THREE.Vector3(x, 40, z), new THREE.Vector3(0, -1, 0)); rc.camera = camera;
       const h = rc.intersectObjects(scene.children, true).find((h) => h.object.isMesh && !h.object.isInstancedMesh && h.point.y < 1.2);
