@@ -594,6 +594,10 @@ function draw(now) {
 
 // diagnóstico (só com ?debug3d na URL): posicionar a câmera e ler a resolução interna em testes
 if (new URLSearchParams(location.search).has('debug3d')) window.__tour = {
+  pick(nx, ny) { // diagnóstico: o que está no pixel (coordenadas normalizadas -1..1)
+    const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(nx, ny), camera);
+    return rc.intersectObjects(scene.children, true).slice(0, 3).map((h) => ({ mat: [].concat(h.object.material)[0]?.name, pt: h.point.toArray().map((v) => +v.toFixed(2)), n: h.face && h.face.normal.toArray().map((v) => +v.toFixed(2)) }));
+  },
   go(p, l) { pos.set(...p); const a = lookAngles(p, l); yaw = yawT = a.yaw; pitch = pitchT = a.pitch; tween = null; walkTo = null; hidePhoto(); dirty = true; },
   get q() { return qNow; }, get gtao() { return gtaoLevel; }, get ready() { return !!env && !busy; },
   scene, sun, gtaoPass: gtao, redraw() { dirty = true; },
