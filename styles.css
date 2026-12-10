@@ -893,7 +893,13 @@ body.gbox-open{overflow:hidden}
 .unit-plan.on .up-box{transition:opacity .26s ease,transform 1.6s cubic-bezier(.2,.7,.2,1),filter 1.3s ease}
 .unit-plan.swap .up-box{opacity:0;transform:scale(.985)}
 .up-fig{position:absolute;left:var(--l,24px);right:var(--r,24px);top:var(--t,80px);bottom:var(--b,80px);margin:0;display:grid;place-items:center}
-.up-box{position:relative;transition:opacity .26s ease,transform .3s ease}
+.up-fig{overflow:hidden}
+/* a planta (branco do arquivo) mistura em "multiply" com o fundo da própria camada: sem isso, durante a
+   entrada e a troca (opacidade/desfoque) a camada ficava isolada e mostrava o branco antes da cor natural */
+.up-box{position:relative;touch-action:none;transition:opacity .26s ease,transform .3s ease}
+.up-pan{position:absolute;inset:0;transform-origin:0 0;background:#f3eee5;isolation:isolate}
+.up-pan.ease{transition:transform .28s cubic-bezier(.2,.7,.2,1)}
+.up-box.zoomed{cursor:grab}.up-box.zoomed:active{cursor:grabbing}
 .up-box img{display:block;width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;user-select:none}
 .up-spots{position:absolute;inset:0}
 .up-box:has(.up-spot){cursor:pointer}

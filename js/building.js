@@ -228,10 +228,10 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   container.appendChild(canvas);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x9c98a8, 0.0017); // névoa leve: o prédio não fica turvo
+  scene.fog = new THREE.FogExp2(0x8e98b0, 0.0012); // névoa leve e azulada do entardecer: o prédio fica nítido e com cor
   { // cúpula do céu ao entardecer, com brilho do pôr do sol e estrelas
     const g = new THREE.SphereGeometry(480, 48, 32);
-    const stops = [[-1, 0x9c98a8], [0, 0x9c98a8], [0.05, 0xf0b488], [0.13, 0xc9a0a6], [0.27, 0x7d84b8], [0.5, 0x3c4b8a], [1, 0x101a44]]; // azul do entardecer com o horizonte laranja, como nas imagens oficiais
+    const stops = [[-1, 0x8e98b0], [0, 0x9aa3b8], [0.025, 0xf2ad76], [0.075, 0xcdb4a8], [0.17, 0x9cb0d2], [0.38, 0x5a78b4], [1, 0x14224f]]; // azul do entardecer com o horizonte laranja, como nas imagens oficiais
     const c = new THREE.Color(), c2 = new THREE.Color(), cols = [];
     const pos = g.attributes.position;
     for (let i = 0; i < pos.count; i++) {
@@ -256,7 +256,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   const camera = new THREE.PerspectiveCamera(29, 1, 2, 700); // lente um pouco mais longa: menos distorção, leitura de foto de arquitetura
 
   // céu HDR do entardecer como ambiente: reflexos coerentes em vidros e metais e luz ambiente suave
-  scene.environment = skyEnvironment(renderer, { zenith: 0x0d1638, mid: 0x7d84b8, horizon: 0xf0b488, ground: 0x241e1a, sunDir: [-0.79, 0.07, 0.6], sunColor: 0xffd2a8, sunPower: 22 });
+  scene.environment = skyEnvironment(renderer, { zenith: 0x0d1638, mid: 0x8fa2c8, horizon: 0xf2b07a, ground: 0x241e1a, sunDir: [-0.79, 0.07, 0.6], sunColor: 0xffd2a8, sunPower: 22 });
   scene.environmentIntensity = 0.7;
   scene.add(new THREE.HemisphereLight(0xb4bed8, 0x47443f, 0.9));
   const sun = new THREE.DirectionalLight(0xffdfc6, 1.75); // sol baixo, quente mas sem tingir a fachada greige de rosa
@@ -376,8 +376,8 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   const far = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), M(0x3e4a2a, { roughness: 1 })); // horizonte: cor média do gramado, lisa (textura ao longe vira listras)
   far.material.userData.flat = true;
   far.geometry.rotateX(-Math.PI / 2); worldUV(far.geometry); far.position.y = -3.4; scene.add(far);
-  const dark = M(0x8e8b87, { bumpMap: noise, bumpScale: 1.2 }); // volumes cinza-greige das imagens oficiais
-  const light = M(0xe9e6e1, { bumpMap: noise, bumpScale: 1.0 }); // painéis claros entre as janelas
+  const dark = M(0x6b6a6d, { bumpMap: noise, bumpScale: 1.2 }); // volumes em grafite-taupe, como nas imagens oficiais (vista dos fundos)
+  const light = M(0xe4dfdc, { bumpMap: noise, bumpScale: 1.0 }); // painéis claros greige entre as janelas
   const corn = M(0x222120, { roughness: 0.6, metalness: 0.2 }); // esquadrias pretas
   const glassM = new THREE.MeshPhysicalMaterial({ color: 0x1b2026, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.14, envMapIntensity: 1.4, depthWrite: false });
   // interiores acesos (cortinas vistas pelas janelas): a cor vem quase toda da luz interna, então todas

@@ -312,17 +312,76 @@ function fitPlan() {
   const w = Math.min(fw, fh * ar);
   box.style.width = `${w}px`; box.style.height = `${w / ar}px`;
 }
-$('upImg').addEventListener('load', fitPlan);
+$('upImg').addEventListener('load', () => { fitPlan(); planZoom.reset(false); });
+// zoom só na planta: pinça (dois dedos) ou toque duplo no celular, rodinha ou clique duplo no computador;
+// ampliada, arrasta para andar pela planta. O resto da página não se mexe.
+let navTimer = 0; // o tour do cômodo abre um instante depois do toque: um toque duplo (zoom) cancela
+const planZoom = (() => {
+  const box = $('upBox'), pan = $('upPan'), pts = new Map();
+  let z = 1, tx = 0, ty = 0, moved = false, start = null, lastTap = 0, lastType = 'mouse';
+  const MAX = 5;
+  const apply = (ease) => {
+    const w = box.clientWidth, h = box.clientHeight;
+    z = Math.min(MAX, Math.max(1, z));
+    tx = Math.min(0, Math.max(w - w * z, tx)); ty = Math.min(0, Math.max(h - h * z, ty)); // sem sair da planta
+    pan.classList.toggle('ease', !!ease);
+    pan.style.transform = z === 1 ? '' : `translate(${tx}px,${ty}px) scale(${z})`;
+    box.classList.toggle('zoomed', z > 1);
+  };
+  const zoomAt = (nz, cx, cy, ease) => { // mantém o ponto (cx, cy) da caixa parado na tela
+    clearTimeout(navTimer);
+    nz = Math.min(MAX, Math.max(1, nz));
+    tx = cx - ((cx - tx) / z) * nz; ty = cy - ((cy - ty) / z) * nz; z = nz; apply(ease);
+  };
+  const local = (e) => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  box.addEventListener('pointerdown', (e) => {
+    lastType = e.pointerType;
+    pts.set(e.pointerId, local(e)); box.setPointerCapture(e.pointerId);
+    if (pts.size === 1) { moved = false; start = { p: local(e), tx, ty }; }
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; start = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], tx, ty }; moved = true; }
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, local(e));
+    if (pts.size === 2 && start?.d) {
+      const [a, b] = [...pts.values()], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const nz = start.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / start.d;
+      z = start.z; tx = start.tx + (m[0] - start.m[0]); ty = start.ty + (m[1] - start.m[1]);
+      zoomAt(nz, m[0], m[1]);
+    } else if (pts.size === 1 && start?.p) {
+      const [x, y] = local(e), dx = x - start.p[0], dy = y - start.p[1];
+      if (Math.hypot(dx, dy) > 6) moved = true;
+      if (moved && z > 1) { tx = start.tx + dx; ty = start.ty + dy; apply(); }
+    }
+  });
+  const up = (e) => {
+    pts.delete(e.pointerId);
+    if (pts.size === 1) { const p = [...pts.values()][0]; start = { p, tx, ty }; } // de pinça para arrasto, sem salto
+    if (pts.size) return;
+    if (!moved && e.pointerType !== 'mouse') { // toque duplo: aproxima no ponto / volta ao inteiro
+      const now = performance.now();
+      if (now - lastTap < 300) { const [x, y] = local(e); zoomAt(z > 1 ? 1 : 2.5, x, y, true); moved = true; lastTap = 0; } else lastTap = now;
+    }
+  };
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+  box.addEventListener('dblclick', (e) => { if (lastType !== 'mouse') return; const [x, y] = local(e); zoomAt(z > 1 ? 1 : 2.5, x, y, true); });
+  box.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = local(e); zoomAt(z * Math.exp(-e.deltaY * 0.0015), x, y); }, { passive: false });
+  return {
+    reset(ease = true) { z = 1; tx = ty = 0; apply(ease); },
+    get busy() { return moved; }, // o toque foi arrasto/pinça/toque duplo: não abre o tour
+  };
+})();
 // sem botões na planta: tocar num cômodo abre o tour do ambiente mais próximo do toque
 $('upBox').addEventListener('click', (e) => {
   if (e.target.closest('.up-spot')) return;
-  const r = e.currentTarget.getBoundingClientRect(), px = ((e.clientX - r.left) / r.width) * 100, py = ((e.clientY - r.top) / r.height) * 100;
+  if (planZoom.busy) return;
+  const r = $('upPan').getBoundingClientRect(), px = ((e.clientX - r.left) / r.width) * 100, py = ((e.clientY - r.top) / r.height) * 100;
   let best = null, bd = Infinity;
   for (const a of e.currentTarget.querySelectorAll('.up-spot')) {
     const d = Math.hypot((+a.dataset.x - px) * r.width, (+a.dataset.y - py) * r.height) / 100;
     if (d < bd) { bd = d; best = a; }
   }
-  if (best && bd < Math.max(r.width, r.height) * 0.4) location.href = best.href;
+  if (best && bd < Math.max(r.width, r.height) * 0.4) { clearTimeout(navTimer); const href = best.href; navTimer = setTimeout(() => { location.href = href; }, 320); }
 });
 function renderPlan(id) {
   const [pid, spots] = PLAN_SPOTS[id.slice(1)], m = unitInfo(id).m;
@@ -331,8 +390,9 @@ function renderPlan(id) {
   img.sizes = '(max-width:860px) 90vw, 50vw';
   img.src = best(`assets/plan-${pid}.webp`);
   img.alt = `Planta oficial do ${m.name}`;
+  planZoom.reset(false);
   $('upSpots').innerHTML = spots.map(([x, y, n, shot]) => `<a class="up-spot" href="tour.html#${shot}" style="left:${x}%;top:${y}%" aria-label="${n}: ver em 360°" data-x="${x}" data-y="${y}"></a>`).join('');
-  unitPlan.querySelector('.up-hint').textContent = spots.length ? 'Toque num ambiente para ver em 360°' : 'Imagens 360° deste apartamento em preparação';
+  unitPlan.querySelector('.up-hint').textContent = spots.length ? 'Toque num ambiente para ver em 360° · role ou clique duas vezes para ampliar' : 'Imagens 360° deste apartamento em preparação';
 }
 const reveal = (el) => { el.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on'))); };
 const UNIT_UI = [unitPlan, unitCard, unitSwitch];
