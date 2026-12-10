@@ -609,13 +609,13 @@ export const ENVS = {
     build(g) {
       const W = 4, H = 3.0;
       const inner = grp(g, 0, 0, -0.5);
-      shell(inner, { w: W, d: 4, h: H, floor: M(0xffffff, { map: rep(TX.encaustic(), W / 0.8, 4 / 0.8), roughness: 0.35 }), walls: { n: null, s: null, e: paint(0xf2eee7), w: paint(0xf2eee7) } });
+      shell(inner, { w: W, d: 4, h: H, floor: M(0xffffff, { map: rep(TX.encaustic(), W / 0.8, 4 / 0.8), roughness: 0.35 }), walls: { n: null, s: null, e: paint(0xf2eee7), w: null } }); // a oeste abre para a escada que desce
       // parede norte com o vão do elevador
       const nw = paint(0xf2eee7);
       plane(g, nw, 2.35, H, -0.825, H / 2, -2.5);
       plane(g, nw, 0.55, H, 1.725, H / 2, -2.5);
       plane(g, nw, 1.1, H - 2.2, 0.9, 2.2 + (H - 2.2) / 2, -2.5);
-      ground(g, { w: W + 2, d: 2.4, z: 2.7, kind: 'pavers' });
+      ground(g, { w: W + 4, d: 2.4, x: -0.7, z: 2.7, kind: 'pavers' });
       // escada
       const st = solid(grp(g, -1.45, 0, 0.6)), stone = M(0xf3f1ec, { roughness: 0.35 }), rise = 0.175, run = 0.28;
       for (let i = 0; i < 11; i++) {
@@ -664,10 +664,47 @@ export const ENVS = {
       frameArt(g, { x: 1.97, y: 1.85, z: 0.4, ry: -Math.PI / 2, seed: 5 });
       plant(g, { x: 1.7, z: 1.15, h: 1.2, potR: 0.2, pot: 0x2f2f30, seed: 11 });
       spots(g, [[0.9, -1.6], [1.2, 0.8]], H);
+      // escada que desce ao subsolo, à esquerda da que sobe (como nas fotos: corrimão na parede,
+      // luzes nos degraus e um pilar branco entre ela e a vitrine principal)
+      {
+        const XW = -3.4, XE = -2.0, ZN = -2.6, ZF = 1.5, YB = -3.2, wm = paint(0xf2eee7), xc = (XW + XE) / 2, rr = 0.175, rn = 0.28, top = 0.6;
+        plane(g, wm, ZF - ZN, H - YB, XW, (H + YB) / 2, (ZN + ZF) / 2, { ry: Math.PI / 2 });
+        plane(g, wm, XE - XW, H - YB, xc, (H + YB) / 2, ZN);
+        box(g, wm, 0.1, -YB, top - ZN, XE + 0.05, YB, (ZN + top) / 2);
+        plane(g, paint(0xf7f5f1), XE - XW, ZF - ZN, xc, H, (ZN + ZF) / 2, { rx: Math.PI / 2 });
+        const fl = plane(g, M(0xffffff, { map: rep(TX.encaustic(), (XE - XW) / 0.8, (ZF - top) / 0.8), roughness: 0.35 }), XE - XW, ZF - top, xc, 0.001, (top + ZF) / 2, { rx: -Math.PI / 2 });
+        fl.userData.floor = true;
+        const st = M(0xf3f1ec, { roughness: 0.35 }), n = 9;
+        for (let i = 0; i < n; i++) {
+          const yt = -(i + 1) * rr, z0 = top - i * rn;
+          box(g, st, XE - XW - 0.02, 0.05, rn + 0.02, xc, yt - 0.05, z0 - rn / 2);
+          box(g, st, XE - XW - 0.02, rr, 0.02, xc, yt, z0);
+          if (i % 2 === 1) box(g, glow(0xffd29a, 2.4), 0.12, 0.03, 0.01, XW + 0.02, yt + 0.3, z0 - rn / 2, { cast: false, ry: Math.PI / 2 });
+        }
+        const zl = top - n * rn;
+        box(g, st, XE - XW, 0.2, zl - ZN, xc, -n * rr - 0.2, (zl + ZN) / 2);
+        plane(g, st, XE - XW, ZF - ZN, xc, YB + 0.01, (ZN + ZF) / 2, { rx: -Math.PI / 2 });
+        // corrimão na parede e guarda-corpo em metal preto no lado da outra escada
+        const L = Math.hypot(n * rn, n * rr), ang = Math.atan2(rr, rn), ym = -n * rr / 2 + 0.9, zm = top - n * rn / 2;
+        for (const x of [XW + 0.06, XE - 0.06]) { const r = box(g, blackMetal(), 0.04, 0.04, L + 0.3, x, 0, zm, { cast: false }); r.position.y = ym; r.rotation.x = -ang; }
+        for (let k = 0; k <= n; k += 3) box(g, blackMetal(), 0.025, 0.9, 0.025, XE - 0.06, -k * rr, top - k * rn + 0.05, { cast: false });
+        const sl = new THREE.PointLight(0xffd29a, 4, 4.5, 2); sl.position.set(xc, -0.4, -0.9); g.add(sl);
+        // fachada: vitrine em arco do lado da escada e pilar branco
+        const fr2 = blackMetal();
+        box(g, wm, 0.26, H, 0.3, XE, 0, ZF);
+        box(g, fr2, 0.07, H - 0.08, 0.08, XW, 0, ZF);
+        box(g, fr2, XE - XW, 0.08, 0.08, xc, H - 0.08, ZF);
+        box(g, fr2, XE - XW, 0.06, 0.06, xc, 1.0, ZF);
+        plane(g, glass(), XE - XW, H - 0.1, xc, (H - 0.1) / 2, ZF);
+        const ar = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.035, 8, 40, Math.PI), fr2); ar.position.set(xc, 2.2, ZF); g.add(ar);
+        plant(g, { x: XW + 0.25, z: 1.3, h: 1.0, potR: 0.16, pot: 0x2f2f30, seed: 13 });
+        box(g, wm, 3.0, H + 0.3, 0.3, XW - 1.5, 0, ZF); // a fachada continua à esquerda
+      }
     },
     pois: [
       { p: [0.9, 1.6, -2.4], t: 'Elevador', d: FEAT.elev },
       { p: [-1.45, 1.4, -0.6], t: 'Escada', d: 'Escada com guarda-corpo em metal preto.', go: 'escada' },
+      { p: [-2.7, 0.5, -0.6], t: 'Descer ao subsolo', d: 'Escada para o subsolo: salão de festas, área kids e pet.', go: 'subsolo-a' },
       { p: [-1.3, 1.5, 3.2], t: 'Ir para a garagem', d: 'Vagas cobertas e percurso acessível até a entrada.', go: 'garagem-a' },
       { p: [0.0, 2.2, 1.5], t: 'Fachada em arcos', d: 'Portas de vidro em arco com caixilhos pretos e piso em ladrilho hidráulico.', go: 'hall-b' },
       { p: [1.2, 1.5, 3.0], t: 'Ir para o salão de festas', d: 'Salão com churrasqueira e mesas.', go: 'salao-b' },
