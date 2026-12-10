@@ -316,8 +316,35 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   const [lx0, lx1, lz0, lz1] = LOT, E = 120;
   patch(-E, E, -E, lz0, 2.5, 0.8); // fundos (onde o terreno desce)
   patch(-E, E, lz1, E, 2.5, 4); // frente, depois da rua
-  patch(-E, lx0, lz0, lz1, 2.5, 0.8); // laterais
-  patch(lx1, E, lz0, lz1, 2.5, 0.8);
+  // laterais: vão até a calçada da rua. À direita o gramado do modelo acaba em x = 15,3 (antes ficava
+  // uma faixa sem chão até 20,6, onde aparecia o fundo escuro)
+  const ZS = 24.85; // alinhamento do lote com a calçada
+  patch(-E, lx0, lz0, ZS, 2.5, 0.8);
+  patch(15.3, E, lz0, ZS, 2.5, 0.8);
+  // rua na frente do prédio, inteira: o asfalto do modelo era só um triângulo (meia rua na diagonal,
+  // com buracos dos lados). Calçada de concreto dos dois lados, asfalto e faixa central tracejada
+  {
+    const tex = (w, h, draw) => {
+      const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+    };
+    const speck = (g, w, h, base, n, a) => { const r = rng(n); g.fillStyle = base; g.fillRect(0, 0, w, h); const d = g.getImageData(0, 0, w, h); for (let i = 0; i < d.data.length; i += 4) { const k = (r() - 0.5) * a; d.data[i] += k; d.data[i + 1] += k; d.data[i + 2] += k; } g.putImageData(d, 0, 0); };
+    const asphalt = tex(256, 256, (g, w, h) => speck(g, w, h, '#3a3a3d', 5, 34));
+    const curbT = tex(256, 64, (g, w, h) => { speck(g, w, h, '#a39e95', 9, 22); g.strokeStyle = 'rgba(60,56,50,.45)'; g.lineWidth = 2; for (let x = 0; x <= w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } });
+    const strip = (x0, x1, z0, z1, y, mat, ku, kv) => {
+      const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, y, (z0 + z1) / 2);
+      const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * ku, p.getZ(i) * kv);
+      const m = new THREE.Mesh(g, mat); m.receiveShadow = true; scene.add(m); return m;
+    };
+    const flat = (o) => { const m = M(0xffffff, { roughness: 0.95, ...o }); m.userData.flat = true; return m; };
+    const ZR0 = 26.4, ZR1 = 33.3; // asfalto entre as duas calçadas
+    strip(-E, E, ZS, ZR0, 0.0, flat({ map: curbT }), 1 / 2.4, 1 / 1.55);
+    strip(-E, E, ZR1, lz1, 0.0, flat({ map: curbT }), 1 / 2.4, 1 / 1.5);
+    strip(-E, E, ZR0, ZR1, -0.02, flat({ map: asphalt, roughness: 0.9 }), 1 / 5, 1 / 5);
+    const paint = new THREE.MeshStandardMaterial({ color: 0xe8e2d2, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 }); paint.userData.flat = true;
+    const zc = (ZR0 + ZR1) / 2;
+    for (let x = -E; x < E; x += 6) strip(x, x + 3, zc - 0.06, zc + 0.06, -0.015, paint, 1, 1);
+  }
   const far = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), M(0x3e4a2a, { roughness: 1 })); // horizonte: cor média do gramado, lisa (textura ao longe vira listras)
   far.material.userData.flat = true;
   far.geometry.rotateX(-Math.PI / 2); worldUV(far.geometry); far.position.y = -3.4; scene.add(far);
@@ -397,6 +424,8 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
       return m;
     },
   }).then((g) => {
+    // o asfalto do modelo (meio triângulo) sai: a rua inteira é desenhada acima
+    g.traverse((o) => { if (o.isMesh && [].concat(o.material).some((m) => m.name === 'Blacktop_Old_01')) o.visible = false; });
     scene.add(g);
     enhanceMaterials(g, { normalScale: 0.6, anisotropy: renderer.capabilities.getMaxAnisotropy() });
     railBars(g);
@@ -1063,6 +1092,11 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     get az() { return cur.az; },
     get cam() { return [camera.position.x, camera.position.y, camera.position.z, cur.az, goal.az]; },
     setAz(a) { cur.az = goal.az = a; touched(); dirty = true; }, // diagnóstico: vista fixa
+    probe(x, z) { // diagnóstico: o que há no chão em (x, z), olhando de cima
+      const rc = new THREE.Raycaster(new THREE.Vector3(x, 40, z), new THREE.Vector3(0, -1, 0)); rc.camera = camera;
+      const h = rc.intersectObjects(scene.children, true).find((h) => h.object.isMesh && !h.object.isInstancedMesh && h.point.y < 1.2);
+      return h ? [+h.point.y.toFixed(2), [].concat(h.object.material)[0]?.name || '?'] : null;
+    },
     pick(nx, ny) { // diagnóstico: o que está no pixel (coordenadas normalizadas -1..1)
       const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(nx, ny), camera);
       return rc.intersectObjects(scene.children, true).slice(0, 4).map((h) => { const b = new THREE.Box3().setFromObject(h.object); return { name: h.object.name, par: h.object.parent?.name, mat: [].concat(h.object.material)[0]?.name, d: +h.distance.toFixed(1), pt: h.point.toArray().map((v) => +v.toFixed(2)), min: b.min.toArray().map((v) => +v.toFixed(2)), max: b.max.toArray().map((v) => +v.toFixed(2)) }; });
