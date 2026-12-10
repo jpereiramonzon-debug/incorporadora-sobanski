@@ -92,6 +92,27 @@ const noiseTex = () => {
   return t;
 };
 
+// reboco: manchas suaves de tom (desempenadeira) e grão fino, repetível nas 2 direções. Usada como cor
+// (multiplica a cor do material): tira o aspecto de cor chapada das paredes, como nos renders oficiais
+const plasterTex = () => {
+  const t = tex(512, 512, (g, w, h) => {
+    g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, w, h);
+    const r = rng(11);
+    const blob = (x, y, rad, a) => { for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) {
+      const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, rad);
+      gr.addColorStop(0, `rgba(${a > 0 ? '255,255,255' : '150,146,142'},${Math.abs(a)})`); gr.addColorStop(1, 'rgba(128,128,128,0)');
+      g.fillStyle = gr; g.fillRect(x + dx - rad, y + dy - rad, rad * 2, rad * 2);
+    } };
+    for (let i = 0; i < 90; i++) blob(r() * w, r() * h, 40 + r() * 120, (r() - 0.5) * 0.14);
+    const d = g.getImageData(0, 0, w, h);
+    for (let i = 0; i < d.data.length; i += 4) { const n = (r() - 0.5) * 14; d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n; }
+    g.putImageData(d, 0, 0);
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1.5, 1.5);
+  return t;
+};
+
 const windowTex = (lit, tall, seed) => tex(320, tall ? 576 : 416, (g, W2, H2) => {
   g.scale(2, 2); const w = W2 / 2, h = H2 / 2;
   const r = rng(seed);
@@ -192,10 +213,11 @@ const signTex = () => {
   const draw = (g, w, h) => {
     g.fillStyle = '#efe4cf'; g.fillRect(0, 0, w, h);
     const flag = (x, y, top, bottom) => { g.fillStyle = top; g.fillRect(x, y, 46, 15); g.fillStyle = bottom; g.fillRect(x, y + 15, 46, 15); };
-    g.fillStyle = '#2f2616'; g.textBaseline = 'middle';
-    flag(60, 48, '#ffffff', '#d4213d'); g.font = '40px Georgia, serif'; g.textAlign = 'left'; g.fillText('Witamy', 120, 64);
-    flag(w - 106, 48, '#0057b7', '#ffd700'); g.textAlign = 'right'; g.fillText('Laskavo prosymo', w - 120, 64);
-    g.textAlign = 'center'; g.font = 'italic 600 112px Georgia, serif'; g.fillText('Edifício Santa Ana', w / 2, h * 0.62);
+    // a cor do texto é definida depois de cada bandeira (antes o nome saía no amarelo da última bandeira)
+    const BROWN = '#5a3820'; g.textBaseline = 'middle';
+    flag(60, 48, '#ffffff', '#d4213d'); g.fillStyle = BROWN; g.font = '40px Georgia, serif'; g.textAlign = 'left'; g.fillText('Witamy', 120, 64);
+    flag(w - 106, 48, '#0057b7', '#ffd700'); g.fillStyle = BROWN; g.textAlign = 'right'; g.fillText('Laskavo prosymo', w - 120, 64);
+    g.fillStyle = BROWN; g.textAlign = 'center'; g.font = 'italic 600 112px Georgia, serif'; g.fillText('Edifício Santa Ana', w / 2, h * 0.62);
   };
   return tex(1024, 310, draw);
 };
@@ -376,8 +398,9 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   const far = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), M(0x3e4a2a, { roughness: 1 })); // horizonte: cor média do gramado, lisa (textura ao longe vira listras)
   far.material.userData.flat = true;
   far.geometry.rotateX(-Math.PI / 2); worldUV(far.geometry); far.position.y = -3.4; scene.add(far);
-  const dark = M(0x6b6a6d, { bumpMap: noise, bumpScale: 1.2 }); // volumes em grafite-taupe, como nas imagens oficiais (vista dos fundos)
-  const light = M(0xe4dfdc, { bumpMap: noise, bumpScale: 1.0 }); // painéis claros greige entre as janelas
+  const plaster = plasterTex();
+  const dark = M(0x6b6a6d, { map: plaster, bumpMap: noise, bumpScale: 1.2 }); // volumes em grafite-taupe, como nas imagens oficiais (vista dos fundos)
+  const light = M(0xe4dfdc, { map: plaster, bumpMap: noise, bumpScale: 1.0 }); // painéis claros greige entre as janelas
   const corn = M(0x222120, { roughness: 0.6, metalness: 0.2 }); // esquadrias pretas
   const glassM = new THREE.MeshPhysicalMaterial({ color: 0x1b2026, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.14, envMapIntensity: 1.4, depthWrite: false });
   // interiores acesos (cortinas vistas pelas janelas): a cor vem quase toda da luz interna, então todas
@@ -462,25 +485,35 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   // do peitoril e a parte de baixo ficava só com a cortina). Completa a parte fixa de baixo de cada folha:
   // montantes, travessa no peitoril e travessa no encontro com a folha de cima
   function windowBottoms(root) {
-    const list = [], M4 = new THREE.Matrix4(), bb = new THREE.Box3(), s = new THREE.Vector3(), c = new THREE.Vector3();
+    const list = [], glass = [], M4 = new THREE.Matrix4(), bb = new THREE.Box3(), s = new THREE.Vector3(), c = new THREE.Vector3();
     root.updateMatrixWorld(true);
     root.traverse((o) => {
-      if (!o.isInstancedMesh || !/^ID14547$/.test(o.name)) return;
+      // ID14547: folhas da frente (faltam 0,58 m embaixo). ID66729: janela da lateral perto da frente — o modelo
+      // só trouxe o perfil fino das folhas (sem o caixilho preto) e falta 0,47 m embaixo até o peitoril
+      const kind = { ID14547: { h: 0.58, full: false }, ID66729: { h: 0.47, full: true } }[o.name];
+      if (!o.isInstancedMesh || !kind) return;
       o.geometry.computeBoundingBox();
       for (let i = 0; i < o.count; i++) {
         o.getMatrixAt(i, M4); bb.copy(o.geometry.boundingBox).applyMatrix4(M4.premultiply(o.matrixWorld));
         bb.getSize(s); bb.getCenter(c);
-        const alongX = s.x >= s.z, w = alongX ? s.x : s.z, d = Math.max(0.035, alongX ? s.z : s.x), h = 0.58, y0 = bb.min.y - h, t = 0.05;
+        const alongX = s.x >= s.z, w = alongX ? s.x : s.z, d = Math.max(kind.full ? 0.07 : 0.035, alongX ? s.z : s.x), h = kind.h, y0 = bb.min.y - h, t = kind.full ? 0.075 : 0.05; // perfil fino do modelo: caixilho mais largo, como as vizinhas
         const put = (off, y, bw, bh) => list.push([alongX ? c.x + off : c.x, y, alongX ? c.z : c.z + off, alongX ? bw : d, bh, alongX ? d : bw]);
-        for (const k of [-1, 1]) put(k * (w / 2 - t / 2), y0 + h / 2, t, h); // montantes
+        const top = kind.full ? bb.max.y : bb.min.y; // caixilho inteiro: montantes até o alto e travessa de cima
+        for (const k of [-1, 1]) put(k * (w / 2 - t / 2), (y0 + top) / 2, t, top - y0); // montantes
         put(0, y0 + t / 2, w, t); // travessa de baixo
         put(0, bb.min.y - t / 2, w, t); // travessa do meio
+        if (kind.full) { put(0, bb.max.y - t / 2, w, t); glass.push([c.x, y0 + h / 2, c.z, alongX ? w : 0.004, h, alongX ? 0.004 : w]); }
       }
     });
     if (!list.length) return;
     const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), LOOK.Color_M08, list.length), o = new THREE.Object3D();
     list.forEach(([x, y, z, sx, sy, sz], i) => { o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
     im.castShadow = true; im.receiveShadow = true; scene.add(im);
+    if (glass.length) { // vidro da parte fixa de baixo
+      const gi = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), glassM, glass.length);
+      glass.forEach(([x, y, z, sx, sy, sz], i) => { o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.updateMatrix(); gi.setMatrixAt(i, o.matrix); });
+      scene.add(gi);
+    }
   }
 
   // muro da placa na frente (entre o portão da garagem e o portão de ferro): no modelo era um bloco preto.
@@ -596,22 +629,23 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   composer.renderTarget2.samples = 0;
   const sceneFirst = (c) => { if (c.readBuffer !== c.renderTarget1) c.swapBuffers(); return c; };
   composer.addPass(new RenderPass(scene, camera));
-  // oclusão de ambiente (sombras de contato sob beirais, sacadas e junto ao chão) — só no computador
+  // oclusão de ambiente (sombras de contato sob beirais, sacadas e junto ao chão). No celular também
+  // (menos amostras): sem ela o prédio parecia chapado. Se o aparelho não sustenta, o governador de
+  // qualidade desliga primeiro o brilho e depois a oclusão, antes de baixar a resolução
   let gtaoPass = null; // referência para o governador de qualidade
-  if (!coarse) {
+  {
     const gtao = gtaoPass = new GTAOPass(scene, camera, 1, 1);
     // oclusão em meia resolução: a sombra de contato é suave (baixa frequência), então o resultado é
     // o mesmo à vista, mas o passe de normais (que redesenha a cena inteira) e o cálculo de AO
     // custam ~1/4. A mistura final continua na resolução cheia.
     const gtaoSize = gtao.setSize.bind(gtao);
     gtao.setSize = (w, h) => gtaoSize(Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(h / 2)));
-    gtao.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.2, thickness: 3, scale: 1.15, samples: 12, distanceFallOff: 1 });
-    gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 });
+    gtao.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.2, thickness: 3, scale: 1.15, samples: coarse ? 8 : 12, distanceFallOff: 1 });
+    gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: coarse ? 8 : 12 });
     gtao.blendIntensity = 0.9;
     composer.addPass(gtao);
   }
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.4, 1.0);
-  bloom.enabled = !coarse;
   composer.addPass(bloom);
   // conversão de cor + vinheta e grão de filme num único passe (antes eram dois passes de tela cheia):
   // o grão é aplicado depois da conversão para sRGB, exatamente como antes, sobre a imagem final
@@ -1195,6 +1229,10 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
       const rc = new THREE.Raycaster(new THREE.Vector3(x, 40, z), new THREE.Vector3(0, -1, 0)); rc.camera = camera;
       const h = rc.intersectObjects(scene.children, true).find((h) => h.object.isMesh && !h.object.isInstancedMesh && h.point.y < 1.2);
       return h ? [+h.point.y.toFixed(2), [].concat(h.object.material)[0]?.name || '?'] : null;
+    },
+    ray(o, d) { // diagnóstico: o que um raio a partir do ponto o, na direção d, atravessa
+      const rc = new THREE.Raycaster(new THREE.Vector3(...o), new THREE.Vector3(...d).normalize()); rc.camera = camera;
+      return rc.intersectObjects(scene.children, true).filter((h) => h.object.visible && h.object.name).slice(0, 3).map((h) => ({ name: h.object.name, mat: [].concat(h.object.material)[0]?.name, pt: h.point.toArray().map((v) => +v.toFixed(2)) }));
     },
     pick(nx, ny) { // diagnóstico: o que está no pixel (coordenadas normalizadas -1..1)
       const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(nx, ny), camera);
