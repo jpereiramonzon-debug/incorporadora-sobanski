@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tour 3D · Edifício Santa Ana</title>
-<meta name="description" content="Ande em primeira pessoa pelos apartamentos Tipo 02 e Tipo 03 e pelas áreas sociais do Edifício Santa Ana, reconstruídos em 3D a partir das imagens de divulgação.">
+<title>Tour 360° · Edifício Santa Ana</title>
+<meta name="description" content="Imagens 360° do projeto de interiores do Edifício Santa Ana: sala, cozinha e quartos dos Apartamentos 01, 02 e 04. Arraste para olhar em volta.">
 <meta name="theme-color" content="#0e1014">
 <link rel="preload" href="assets/fonts/cinzel-normal-latin-8vIJ7ww63m.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/jost-normal-latin-92zatBhPNq.woff2" as="font" type="font/woff2" crossorigin>
@@ -15,7 +15,7 @@
 
 <header class="t-top">
   <a class="t-back" href="index.html" aria-label="Voltar ao site do Edifício Santa Ana">&#8249; <span class="brand">SOBANSKI</span></a>
-  <div class="t-steps"><button type="button" class="t-step" id="prevShot" aria-label="Foto anterior">&#8249;</button><div class="t-now" aria-live="polite"><small id="nowGroup"></small><b id="nowTitle"></b></div><button type="button" class="t-step" id="nextShot" aria-label="Próxima foto">&#8250;</button></div>
+  <div class="t-steps"><button type="button" class="t-step" id="prevShot" aria-label="Ambiente anterior">&#8249;</button><div class="t-now" aria-live="polite"><small id="nowGroup"></small><b id="nowTitle"></b></div><button type="button" class="t-step" id="nextShot" aria-label="Próximo ambiente">&#8250;</button></div>
   <div class="t-actions">
     <button type="button" class="t-btn" id="menuBtn" aria-controls="menu" aria-expanded="false">Ambientes</button>
     <a class="btn btn-sm" href="index.html#contato">Tenho interesse</a>
@@ -24,55 +24,36 @@
 
 <aside class="t-menu" id="menu" aria-label="Ambientes">
   <div class="t-menu-head">
-    <p class="eyebrow">Tour 3D</p>
+    <p class="eyebrow">Tour 360°</p>
     <h1>Ambientes do <em>Santa Ana</em></h1>
-    <p>Escolha uma foto para entrar no ambiente reconstruído em 3D.</p>
+    <p>Escolha um ambiente e arraste para olhar em volta.</p>
   </div>
   <nav id="shots"></nav>
-  <small class="t-note">Reconstrução 3D ilustrativa, feita a partir das imagens de divulgação. Medidas aproximadas.</small>
+  <small class="t-note">Imagens 360° do projeto de interiores. Móveis e decoração são sugestões ilustrativas.</small>
 </aside>
 
 <main class="t-stage" id="stage">
-  <div class="t-pois" id="pois"></div>
-  <!-- vista fotorrealista em alta definição de cada ponto de foto: aparece ao chegar, some ao andar -->
-  <div class="t-photo" id="photo" aria-hidden="true"><img id="photoImg" alt="" decoding="async" sizes="(max-aspect-ratio: 3/2) 151vh, 100vw"></div>
-  <button type="button" class="t-photo-btn" id="photoBtn" aria-pressed="false" hidden><span class="on-3d">Ver foto realista</span><span class="on-photo">Explorar em 3D</span></button>
-
   <div class="t-help" id="help" role="note">
-    <span class="fine"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou rodinha para andar &nbsp;·&nbsp; <kbd>Shift</kbd> correr &nbsp;·&nbsp; arraste para olhar &nbsp;·&nbsp; clique no chão ou nas câmeras para ir</span>
-    <span class="coarse">Arraste para olhar &nbsp;·&nbsp; use o controle para andar &nbsp;·&nbsp; toque no chão para ir</span>
+    <span class="fine">Arraste para olhar em 360° &nbsp;·&nbsp; rodinha para aproximar</span>
+    <span class="coarse">Arraste para olhar em 360° &nbsp;·&nbsp; pinça para aproximar</span>
   </div>
-
-  <figure class="t-ref">
-    <img id="refImg" alt="">
-    <figcaption>Foto de referência</figcaption>
-  </figure>
-
-  <div class="t-card" id="card" role="dialog" aria-labelledby="cardT" hidden>
-    <button type="button" id="cardX" aria-label="Fechar">&times;</button>
-    <b id="cardT"></b>
-    <p id="cardD"></p>
-  </div>
-
-  <div class="t-joy" id="joy" hidden aria-hidden="true"><i></i></div>
   <div class="t-welcome" id="welcome" hidden>
     <div class="t-welcome-box">
-      <p class="eyebrow">Tour 3D</p>
+      <p class="eyebrow">Tour 360°</p>
       <h2>Por onde você quer <em>começar?</em></h2>
-      <div class="t-welcome-grid">
-        <button type="button" data-go="t01-sala"><img src="assets/thumbs/tipo01-sala-cozinha.webp" alt="" width="400" height="300"><span><b>Apartamento Tipo 01</b><small>60,60 m² · 2 quartos</small></span></button>
-        <button type="button" data-go="t02-sala"><img src="assets/thumbs/tipo02-cozinha-sala.webp" alt="" width="400" height="300"><span><b>Apartamento Tipo 02</b><small>60,94 m² · 2 quartos</small></span></button>
-        <button type="button" data-go="t03-sala"><img src="assets/thumbs/tipo03-sala-cozinha.webp" alt="" width="400" height="300"><span><b>Apartamento Tipo 03 e 05</b><small>57,00 m² · 2 quartos</small></span></button>
-        <button type="button" data-go="salao-a"><img src="assets/thumbs/social-salao-a.webp" alt="" width="400" height="300"><span><b>Áreas sociais</b><small>Salão, hall, pet e kids</small></span></button>
+      <div class="t-welcome-grid t-welcome-3">
+        <button type="button" data-go="ap01-sala"><img src="assets/thumbs/pano-ap01-sala.webp" alt="" width="640" height="427"><span><b>Apartamento 01</b><small>60,60 m² · 2 quartos · 3 ambientes</small></span></button>
+        <button type="button" data-go="ap02-cozinha"><img src="assets/thumbs/pano-ap02-cozinha.webp" alt="" width="640" height="427"><span><b>Apartamento 02</b><small>60,94 m² · 2 quartos · 2 ambientes</small></span></button>
+        <button type="button" data-go="ap04-sala"><img src="assets/thumbs/pano-ap04-sala.webp" alt="" width="640" height="427"><span><b>Apartamento 04</b><small>30,85 m² · 1 quarto · sala e cozinha</small></span></button>
       </div>
-      <p class="t-welcome-help fine"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> para andar · arraste para olhar · clique nos pontos dourados</p>
-      <p class="t-welcome-help coarse">Arraste para olhar · use o controle para andar · toque nos pontos dourados</p>
+      <p class="t-welcome-help fine">Arraste para olhar em volta · rodinha para aproximar</p>
+      <p class="t-welcome-help coarse">Arraste para olhar em volta · pinça para aproximar</p>
     </div>
   </div>
-  <div class="t-loading on first" id="loading"><span>Carregando ambiente</span></div>
-  <noscript><p class="t-noscript">Ative o JavaScript para visitar os ambientes em 3D.</p></noscript>
+  <div class="t-loading on first" id="loading"><span>Carregando imagem 360°</span></div>
+  <noscript><p class="t-noscript">Ative o JavaScript para ver as imagens 360°.</p></noscript>
 </main>
 
-<script type="module" src="js/tour/player.js"></script>
+<script type="module" src="js/tour/pano.js"></script>
 </body>
 </html>

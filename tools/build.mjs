@@ -27,7 +27,7 @@ async function build() {
   // ---------- JavaScript ----------
   const js = await esbuild.build({
     absWorkingDir: ROOT,
-    entryPoints: { site: 'js/main.js', tour: 'js/tour/player.js', projeto: 'js/projeto/viewer.js' },
+    entryPoints: { site: 'js/main.js', tour: 'js/tour/pano.js', projeto: 'js/projeto/viewer.js' },
     bundle: true,
     splitting: true,
     format: 'esm',
@@ -51,7 +51,7 @@ async function build() {
     return seen;
   };
   const dynDeps = (o) => outputs[o].imports.filter((i) => i.kind === 'dynamic-import').map((i) => i.path);
-  const site = entryOf('js/main.js'), tour = entryOf('js/tour/player.js');
+  const site = entryOf('js/main.js'), tour = entryOf('js/tour/pano.js');
   // o pedaço da maquete 3D (import dinâmico de building.js) é pré-carregado logo no início
   const building = Object.keys(outputs).find((o) => outputs[o].entryPoint === 'js/building.js') || dynDeps(site).find((p) => /building/.test(p));
   const sitePre = [...staticDeps(site)];

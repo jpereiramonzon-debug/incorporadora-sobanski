@@ -471,8 +471,10 @@ function occluded(p) { // há parede entre os olhos e o rótulo? (teste 2D na pl
 /* ---------------- 360° do projeto de interiores ---------------- */
 const panoScene = new THREE.Scene();
 const panoCam = new THREE.PerspectiveCamera(75, 1, 0.1, 100);
-const panoMat = new THREE.MeshBasicMaterial({ side: THREE.BackSide });
-panoScene.add(new THREE.Mesh(new THREE.SphereGeometry(40, 64, 32), panoMat));
+const panoMat = new THREE.MeshBasicMaterial();
+// esfera espelhada em x e vista por fora da face: a imagem não aparece invertida (BackSide espelhava)
+const panoGeo = new THREE.SphereGeometry(40, 64, 32); panoGeo.scale(-1, 1, 1);
+panoScene.add(new THREE.Mesh(panoGeo, panoMat));
 let inPano = false, pyaw = 0, ppitch = 0;
 const texLoader = new THREE.TextureLoader();
 $('pano').onclick = () => {
@@ -482,7 +484,7 @@ $('pano').onclick = () => {
   texLoader.load(`assets/pano-${s.pano[0]}.webp`, (t) => {
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     panoMat.map?.dispose(); panoMat.map = t; panoMat.needsUpdate = true;
-    inPano = true; pyaw = 0; ppitch = 0; document.body.classList.add('in-pano');
+    inPano = true; pyaw = Math.PI / 2; ppitch = 0; document.body.classList.add('in-pano'); // começa olhando o centro da imagem
     $('panoTitle').textContent = s.pano[1]; $('panoBox').hidden = false;
     $('loading').classList.remove('on'); mark();
   });

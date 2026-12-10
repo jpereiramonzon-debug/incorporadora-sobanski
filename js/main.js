@@ -1,5 +1,5 @@
 // Entrada do site: abertura, andares, unidades e atendimento. O 3D (building.js), a camada de
-// rolagem cinematográfica (cinema.js) e o Tour 3D são pedaços separados, baixados sob demanda.
+// rolagem cinematográfica (cinema.js) e o Tour 360° são pedaços separados, baixados sob demanda.
 import './chat.js';
 import { best, bestSet } from './media.js';
 
@@ -37,7 +37,7 @@ const MODELS = {
     plan: true,
     name: 'Apartamento Tipo 01',
     short: 'Tipo 01',
-    tour: 't01-sala',
+    tour: 'ap01-sala',
     form: 'o Apartamento Tipo 01',
     summary: '60,60 m² · 2 quartos · 1 vaga',
     tagline: 'Cozinha e sala integradas, com muita luz natural.',
@@ -56,7 +56,7 @@ const MODELS = {
     plan: true,
     name: 'Apartamento Tipo 02',
     short: 'Tipo 02',
-    tour: 't02-sala',
+    tour: 'ap02-cozinha',
     form: 'o Apartamento Tipo 02',
     summary: '60,94 m² · 2 quartos · 1 vaga',
     tagline: 'Conforto e funcionalidade em cada detalhe.',
@@ -75,7 +75,6 @@ const MODELS = {
     plans: [['t03', '3D 03'], ['t05', '3D 05']],
     name: 'Apartamento Tipo 03 e 05',
     short: 'Tipo 03 e 05',
-    tour: 't03-sala',
     form: 'o Apartamento Tipo 03 e 05',
     summary: '57,00 m² · 2 quartos · 1 vaga',
     tagline: 'Conforto e funcionalidade em cada detalhe.',
@@ -95,6 +94,7 @@ const MODELS = {
   },
   t04: {
     plan: true,
+    tour: 'ap04-sala',
     name: 'Apartamento Tipo 04',
     short: 'Tipo 04',
     form: 'o Apartamento Tipo 04',
@@ -170,8 +170,7 @@ const viewGround = (f) => {
   <h3>Neste pavimento</h3>
   <div class="areas">${(S ? SOCIAL_AREAS : GROUND_AREAS).map((a) => `<button type="button" data-area="${a}">${a}</button>`).join('')}</div>
   <h3>No edifício</h3>${chips(BUILDING_FEATURES)}
-  <div class="actions"><button type="button" class="btn" data-cta>${S ? 'Quero conhecer as áreas sociais' : 'Quero conhecer o edifício'}</button>
-    <a class="btn btn-ghost" href="tour.html#${S ? 'salao-a' : 'hall-a'}">Visitar em 3D</a></div>
+  <div class="actions"><button type="button" class="btn" data-cta>${S ? 'Quero conhecer as áreas sociais' : 'Quero conhecer o edifício'}</button></div>
   <small class="muted">Imagens ilustrativas.</small>`;
 };
 
@@ -188,7 +187,7 @@ const viewModel = (f, m) => `
   <h3>Neste apartamento</h3><ul class="feats">${m.features.map((t) => `<li>${t}</li>`).join('')}</ul>` : ''}
   <h3>No edifício</h3>${chips(BUILDING_FEATURES)}
   <div class="actions"><button type="button" class="btn" data-cta>Tenho interesse no ${m.short}</button>
-    ${m.tour ? `<a class="btn btn-ghost" href="tour.html#${m.tour}">Visitar em 3D</a>` : ''}</div>
+    ${m.tour ? `<a class="btn btn-ghost" href="tour.html#${m.tour}">Ver em 360°</a>` : ''}</div>
   <small class="muted">Imagens e planta 3D ilustrativas. Medidas conforme material de divulgação.</small>`;
 
 // área de mídia do modelo: planta giratória em 3D, planta e fotos
@@ -291,7 +290,7 @@ function renderCard(id) {
     <div class="uc-area"><b>${sp['área total']}</b><span>área total · ${sp['área equivalente']} de área equivalente</span></div>
     <dl class="uc-grid">${rows.map(([l, v]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join('')}</dl>
     <ul class="uc-feats">${m.features.map((t) => `<li>${t}</li>`).join('')}</ul>
-    <div class="uc-actions"><button type="button" class="btn" data-uc="interest">Tenho interesse</button>${m.tour ? `<a class="btn btn-ghost" href="tour.html#${m.tour}">Tour 3D</a>` : ''}</div>
+    <div class="uc-actions"><button type="button" class="btn" data-uc="interest">Tenho interesse</button>${m.tour ? `<a class="btn btn-ghost" href="tour.html#${m.tour}">Tour 360°</a>` : ''}</div>
     <small>Planta de divulgação e imagens ilustrativas. Mobiliário não incluso.</small>
   </div>`;
 }
@@ -301,13 +300,14 @@ function renderSwitch(id) {
   unitSwitch.querySelector('[data-step="-1"]').disabled = id[0] === '1';
   unitSwitch.querySelector('[data-step="1"]').disabled = id[0] === '3';
 }
-// planta oficial de cada final e os ambientes que têm Tour 3D (posição em % da imagem)
+// planta oficial de cada final e os ambientes que têm imagem 360° (posição em % da imagem)
 const PLAN_SPOTS = {
-  '01': ['t01', [[63, 80, 'Estar e jantar', 't01-sala'], [93, 68, 'Cozinha', 't01-cozinha'], [94, 44, 'Varanda e área de serviço', 't01-varanda'], [18, 74, 'Quarto 01', 't01-quarto-1'], [70, 32, 'Quarto 02', 't01-quarto-2']]],
-  '02': ['t02', [[55, 31, 'Sala', 't02-sala'], [55, 8, 'Cozinha', 't02-cozinha'], [15, 12, 'Sacada com churrasqueira', 't02-varanda'], [55, 90, 'Quarto 01', 't02-quarto-01'], [15, 89, 'Sacada do quarto', 't02-sacada']]],
-  '03': ['t03', [[50, 63, 'Estar e jantar', 't03-sala'], [83, 67, 'Cozinha', 't03-cozinha'], [45, 81, 'Sala de TV', 't03-tv'], [22, 30, 'Quarto 1', 't03-quarto1-a'], [65, 36, 'Quarto 2', 't03-quarto2-a']]],
-  '05': ['t05', [[25, 80, 'Estar e jantar', 't03-sala'], [50, 79, 'Cozinha', 't03-cozinha'], [27, 58, 'Sala de TV', 't03-tv'], [60, 28, 'Quarto 1', 't03-quarto1-a'], [16, 31, 'Quarto 2', 't03-quarto2-a']]],
-  '04': ['t04', []],
+  // só os cômodos que têm imagem 360° do projeto de interiores
+  '01': ['t01', [[63, 80, 'Estar e jantar', 'ap01-sala'], [93, 68, 'Cozinha', 'ap01-sala'], [18, 74, 'Quarto 01', 'ap01-quarto'], [70, 32, 'Quarto 02', 'ap01-quarto2']]],
+  '02': ['t02', [[55, 31, 'Sala', 'ap02-cozinha'], [55, 8, 'Cozinha', 'ap02-cozinha'], [55, 90, 'Quarto 01', 'ap02-quarto1']]],
+  '03': ['t03', []],
+  '05': ['t05', []],
+  '04': ['t04', [[60, 72, 'Sala', 'ap04-sala'], [70, 45, 'Cozinha', 'ap04-sala']]],
 };
 const unitPlan = $('unitPlan');
 // a planta cabe inteira na área livre, e os botões acompanham a imagem
@@ -337,8 +337,8 @@ function renderPlan(id) {
   img.sizes = '(max-width:860px) 90vw, 50vw';
   img.src = best(`assets/plan-${pid}.webp`);
   img.alt = `Planta oficial do ${m.name}`;
-  $('upSpots').innerHTML = spots.map(([x, y, n, shot]) => `<a class="up-spot" href="tour.html#${shot}" style="left:${x}%;top:${y}%" aria-label="${n}: tour 3D" data-x="${x}" data-y="${y}"></a>`).join('');
-  unitPlan.querySelector('.up-hint').textContent = spots.length ? 'Toque num ambiente para visitar em 3D' : 'Tour 3D deste apartamento em preparação';
+  $('upSpots').innerHTML = spots.map(([x, y, n, shot]) => `<a class="up-spot" href="tour.html#${shot}" style="left:${x}%;top:${y}%" aria-label="${n}: ver em 360°" data-x="${x}" data-y="${y}"></a>`).join('');
+  unitPlan.querySelector('.up-hint').textContent = spots.length ? 'Toque num ambiente para ver em 360°' : 'Imagens 360° deste apartamento em preparação';
 }
 const reveal = (el) => { el.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on'))); };
 const UNIT_UI = [unitPlan, unitCard, unitSwitch];
@@ -643,7 +643,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !navMenu.hidden) 
 
 $('year').textContent = new Date().getFullYear();
 
-/* ---------- Tour 3D: pré-carrega os módulos na intenção (mouse em cima, foco ou toque) ---------- */
+/* ---------- Tour 360°: pré-carrega os módulos na intenção (mouse em cima, foco ou toque) ---------- */
 // o build lista em meta tags os arquivos de cada parte (nomes com hash): pedidos todos de uma vez,
 // em paralelo, em vez de um puxar o outro em cascata
 function preloadChunks(name) {
@@ -658,7 +658,7 @@ const warmTour = (e) => {
 };
 for (const ev of ['pointerover', 'focusin', 'touchstart']) document.addEventListener(ev, warmTour, { passive: true });
 
-/* ---------- Plantas: galeria de imagens e tour 3D de cada apartamento ---------- */
+/* ---------- Plantas: galeria de imagens e tour 360° de cada apartamento ---------- */
 {
   const box = $('gbox'), img = $('gboxImg'), cap = $('gboxCap'), thumbs = $('gboxThumbs');
   let list = [], at = 0, model = null, lastFocus = null;
