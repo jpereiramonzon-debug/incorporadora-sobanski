@@ -835,7 +835,9 @@ html.no-scroll,html.no-scroll body{overflow:hidden;overscroll-behavior:none}
 /* ---------- plantas dos apartamentos (no lugar da galeria de ambientes) ---------- */
 .plans-x .g-slide{width:min(34vw,62vh)}
 .plans-x .g-media{all:unset;box-sizing:border-box;display:grid;place-items:center;width:100%;aspect-ratio:4/5;padding:clamp(14px,2vw,26px);border-radius:8px;background:var(--paper);cursor:pointer;overflow:hidden}
-.plans-x .g-media img{width:100%;height:100%;margin:0;object-fit:contain}
+.plans-x .g-media{position:relative}
+/* a planta (vertical ou horizontal) sempre inteira dentro do quadro */
+.plans-x .g-media img{position:absolute;inset:var(--pp,clamp(14px,2vw,26px));width:calc(100% - 2 * var(--pp,clamp(14px,2vw,26px)));height:calc(100% - 2 * var(--pp,clamp(14px,2vw,26px)));margin:0;object-fit:contain}
 .plans-x .g-media:hover img{scale:1.03}
 .plans-x .g-media:focus-visible{outline:2px solid var(--gold-soft);outline-offset:4px}
 .plans-x .g-cap{flex-wrap:wrap}
@@ -844,7 +846,7 @@ html.no-scroll,html.no-scroll body{overflow:hidden;overscroll-behavior:none}
 .pc-btn{all:unset;box-sizing:border-box;cursor:pointer;font:500 .72rem var(--sans);letter-spacing:.14em;text-transform:uppercase;padding:11px 16px;border-radius:999px;border:1px solid rgba(201,164,92,.55);color:var(--gold-soft);transition:background .25s,color .25s,border-color .25s}
 .pc-btn:hover,.pc-btn:focus-visible{background:var(--gold);color:#17130a;border-color:var(--gold)}
 .pc-btn.off{opacity:.45;cursor:default;pointer-events:none}
-@media (max-width:860px){.plans-x .g-slide{width:100%}}
+@media (max-width:860px){.plans-x .g-slide{width:100%}.plans-x .g-media{aspect-ratio:1/1;--pp:12px}.plans-x .g-media:hover img{scale:1}}
 /* galeria de imagens do apartamento */
 .gbox{position:fixed;inset:0;z-index:60;background:rgba(10,11,14,.86);display:grid;place-items:center;padding:clamp(10px,3vw,36px)}
 .gbox[hidden]{display:none}

@@ -118,6 +118,8 @@ if (!gsap || !ST || calm) {
   const gal = document.querySelector('.gallery-x');
   if (gal) {
     const track = gal.querySelector('.g-track'), bar = gal.querySelector('.g-progress i');
+    // plantas: a imagem fica sempre inteira (sem zoom nem deslocamento que cortem as bordas)
+    const plans = gal.classList.contains('plans-x');
     const mm = gsap.matchMedia();
     mm.add('(min-width: 861px)', () => {
       const dist = () => track.scrollWidth - innerWidth + parseFloat(getComputedStyle(track).paddingLeft);
@@ -133,7 +135,7 @@ if (!gsap || !ST || calm) {
           scale: 1, ease: 'none',
           scrollTrigger: { trigger: sl, containerAnimation: move, start: 'left right', end: 'center 55%', scrub: true },
         });
-        gsap.fromTo(sl.querySelector('img'), { xPercent: -6 }, {
+        if (!plans) gsap.fromTo(sl.querySelector('img'), { xPercent: -6 }, {
           xPercent: 6, ease: 'none',
           scrollTrigger: { trigger: sl, containerAnimation: move, start: 'left right', end: 'right left', scrub: true },
         });
@@ -149,7 +151,7 @@ if (!gsap || !ST || calm) {
           clipPath: 'inset(0% 0% 0% 0%)', duration: 1.6, ease: 'expo.out',
           scrollTrigger: { trigger: sl, start: 'top 85%' },
         });
-        gsap.fromTo(sl.querySelector('img'), { scale: 1.22 }, {
+        if (!plans) gsap.fromTo(sl.querySelector('img'), { scale: 1.22 }, {
           scale: 1, ease: 'none', scrollTrigger: { trigger: sl, start: 'top bottom', end: 'bottom 30%', scrub: true },
         });
       });
