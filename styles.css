@@ -847,6 +847,22 @@ html.no-scroll,html.no-scroll body{overflow:hidden;overscroll-behavior:none}
 .pc-btn:hover,.pc-btn:focus-visible{background:var(--gold);color:#17130a;border-color:var(--gold)}
 .pc-btn.off{opacity:.45;cursor:default;pointer-events:none}
 @media (max-width:860px){.plans-x .g-slide{width:100%}.plans-x .g-media{aspect-ratio:1/1;--pp:12px}.plans-x .g-media:hover img{scale:1}}
+/* celular: as plantas também andam para o lado ao rolar (seção fixa na tela, como no computador) */
+@media (max-width:860px){
+  .plans-x .g-pin{height:100vh;height:100svh;padding:68px 0 16px;gap:clamp(10px,2.2svh,22px)}
+  .plans-x .g-head h2{font-size:clamp(1.5rem,7vw,2.1rem)}
+  .plans-x .g-track{flex-direction:row;width:max-content}
+  .plans-x .g-slide{width:min(80vw,48svh)}
+  .plans-x .g-cap{margin-top:10px}
+  .plans-x .g-cap h3{font-size:1.05rem}
+  .plans-x .g-cap p{font-size:.78rem}
+  .plans-x .pc-actions{gap:8px;margin-top:10px}
+  .plans-x .pc-btn{padding:9px 12px;font-size:.62rem;letter-spacing:.1em}
+  .plans-x .g-progress{display:block}
+  .cine-static .plans-x .g-pin{height:auto}
+  .cine-static .plans-x .g-track{width:auto;overflow-x:auto;scroll-snap-type:x mandatory}
+  .cine-static .plans-x .g-slide{scroll-snap-align:start}
+}
 /* galeria de imagens do apartamento */
 .gbox{position:fixed;inset:0;z-index:60;background:rgba(10,11,14,.86);display:grid;place-items:center;padding:clamp(10px,3vw,36px)}
 .gbox[hidden]{display:none}

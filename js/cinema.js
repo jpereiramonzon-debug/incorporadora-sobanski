@@ -121,7 +121,8 @@ if (!gsap || !ST || calm) {
     // plantas: a imagem fica sempre inteira (sem zoom nem deslocamento que cortem as bordas)
     const plans = gal.classList.contains('plans-x');
     const mm = gsap.matchMedia();
-    mm.add('(min-width: 861px)', () => {
+    // plantas: no celular também viram para o lado ao rolar, como no computador
+    const horizontal = (phone) => {
       const dist = () => track.scrollWidth - innerWidth + parseFloat(getComputedStyle(track).paddingLeft);
       const move = gsap.to(track, {
         x: () => -dist(), ease: 'none',
@@ -139,13 +140,15 @@ if (!gsap || !ST || calm) {
           xPercent: 6, ease: 'none',
           scrollTrigger: { trigger: sl, containerAnimation: move, start: 'left right', end: 'right left', scrub: true },
         });
-        gsap.from(sl.querySelector('.g-cap'), {
+        if (!phone) gsap.from(sl.querySelector('.g-cap'), {
           opacity: 0, y: 30, duration: 1.2,
           scrollTrigger: { trigger: sl, containerAnimation: move, start: 'left 70%' },
         });
       });
-    });
-    mm.add('(max-width: 860px)', () => {
+    };
+    mm.add('(min-width: 861px)', () => horizontal(false));
+    if (plans) mm.add('(max-width: 860px)', () => horizontal(true));
+    else mm.add('(max-width: 860px)', () => {
       gal.querySelectorAll('.g-slide').forEach((sl) => {
         gsap.fromTo(sl.querySelector('.g-media'), { clipPath: 'inset(0% 0% 100% 0%)' }, {
           clipPath: 'inset(0% 0% 0% 0%)', duration: 1.6, ease: 'expo.out',
