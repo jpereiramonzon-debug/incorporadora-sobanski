@@ -134,7 +134,7 @@ const unitInfo = (id) => {
 /* ---------- Painel: andar -> modelo -> explicações ---------- */
 const hero = $('topo'), panel = $('panel'), body = $('panelBody'), back = $('panelBack'), tip = $('tip');
 const state = { floor: null, model: null };
-let viewer = null;
+let viewer = null, spin = null;
 
 const thumb = (src) => src.replace('assets/', 'assets/thumbs/');
 const chips = (list) => `<ul class="chips">${list.map((t) => `<li>${t}</li>`).join('')}</ul>`;
@@ -569,7 +569,9 @@ function endIntro(skipped = false) {
 }
 function revealBuilding() {
   introState = 'done';
-  viewer?.intro(2800);
+  // imagem renderizada do ângulo inicial já carregada: a tela preta sai direto para ela (sem a descida
+  // da maquete, que trocaria de aparência no meio); senão, a descida de sempre
+  if (spin?.ready()) viewer?.settle(); else viewer?.intro(2800);
   document.documentElement.classList.remove('intro-on');
   hero.classList.add('intro-reveal');
   // cada etapa conta o tempo a partir de quando a anterior de fato apareceu
@@ -612,7 +614,10 @@ function late() {
 introStarted.then(() => setTimeout(late, 4000));
 addEventListener('scroll', late, { once: true, passive: true });
 
-introStarted.then(() => { preloadChunks('sb-3d'); return import('./building.js'); }).then(({ createViewer }) => {
+// a volta renderizada (Blender) vem junto com a maquete: as imagens do ângulo inicial baixam durante a
+// abertura, e quando a tela preta sai o prédio já aparece renderizado, sem passar pela maquete
+const spinMod = introStarted.then(() => import('./spin.js')).catch((e) => { console.warn('Volta renderizada indisponível:', e); return null; });
+introStarted.then(() => { preloadChunks('sb-3d'); return import('./building.js'); }).then(async ({ createViewer }) => {
   late();
   viewer = createViewer($('viewer'), {
     onSelect: selectFromBuilding,
@@ -622,14 +627,15 @@ introStarted.then(() => { preloadChunks('sb-3d'); return import('./building.js')
     },
   });
   if (new URLSearchParams(location.search).has('debug3d')) window.__viewer = viewer;
+  // a pose das imagens é escolhida antes da câmera da abertura ser posicionada
+  const sm = await spinMod;
+  try { spin = sm?.createSpin(hero, viewer) || null; } catch (e) { console.warn('Volta renderizada indisponível:', e); }
   hero.classList.add('ready');
   if (introState === 'playing' || introState === 'waiting') viewer.prime();
   viewer.whenReady.then(() => {
     viewerReady = true; calibrate(); introReady(); // só revela com o primeiro quadro do prédio desenhado
     // plantas 3D e shaders do estúdio preparados em segundo plano, nos momentos em que não aparece
     viewer.preload();
-    // volta renderizada (Blender) por cima da maquete, no computador
-    import('./spin.js').then(({ createSpin }) => createSpin(hero, viewer)).catch((e) => console.warn('Volta renderizada indisponível:', e));
   });
 }).catch((err) => {
   console.warn('Maquete 3D indisponível:', err);

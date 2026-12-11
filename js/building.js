@@ -656,10 +656,20 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   // a câmera orbita um alvo (tx, ty, tz): o centro do prédio na vista normal, a unidade no voo
   // enquadramento de repouso do prédio. Com a volta renderizada por cima (setLook), a câmera usa
   // exatamente a pose das imagens: mais do alto, mais longe e mirando o centro do lote
-  const HOME = { pol: 1.5, tz: 0, k: 46, fov: 29, look: null };
+  const HOME = { pol: 1.5, tz: 0, ty: HOME_Y, k: 46, fov: 29, look: null };
   const cur = { az: -0.72, pol: 1.5, rad: 60, tx: 0, ty: HOME_Y, tz: 0, shift: 0 };
   const goal = { ...cur };
   const KEYS = Object.keys(cur);
+  let covered = false;
+  // imagens renderizadas com distância própria por ângulo (o prédio inteiro cabe em todos): a maquete
+  // usa a mesma tabela, interpolada, para continuar exatamente na pose das imagens
+  const TAU = Math.PI * 2;
+  const lookRad = (az) => {
+    const L = HOME.look; if (!L.rads) return L.rad;
+    const n = L.rads.length; let f = (((az - L.az0) / TAU) * n) % n; if (f < 0) f += n;
+    const i = Math.floor(f) % n, t = f - Math.floor(f);
+    return L.rads[i] + (L.rads[(i + 1) % n] - L.rads[i]) * t;
+  };
   let baseRad = 50, W = 1, H = 1, hovered = null, selected = null, panelOpen = false;
   // giro automático: volta pouco depois de soltar o prédio, acelerando suavemente (sem tranco)
   const SPIN_WAIT = 1200; let spinAmt = 0;
@@ -832,7 +842,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     goal.rad = baseRad * (selected ? 0.86 : 1);
     goal.tz = selected ? 0 : HOME.tz;
     // no celular o painel cobre a metade de baixo: o subsolo precisa subir para a parte visível
-    goal.ty = selected === 'S' ? (W > 860 ? 3.2 : -3.8) : selected ? FLOOR_Y[selected] * 0.5 + HOME_Y * 0.5 : HOME_Y;
+    goal.ty = selected === 'S' ? (W > 860 ? 3.2 : -3.8) : selected ? FLOOR_Y[selected] * 0.5 + HOME_Y * 0.5 : HOME.ty;
     if (selected === 'S') goal.pol = 1.34;
     goal.shift = panelOpen ? 1 : 0;
   };
@@ -841,7 +851,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     if (!W || !H) return;
     renderer.setSize(W, H); composer.setSize(W, H); composerB.setSize(W, H); dirty = true;
     camera.aspect = W / H;
-    baseRad = HOME.look ? HOME.k : HOME.k / Math.min(1, Math.max(0.5, (W / H) * 1.08)); // com imagens renderizadas, a distância delas
+    baseRad = HOME.look ? lookRad(goal.az) : HOME.k / Math.min(1, Math.max(0.5, (W / H) * 1.08)); // com imagens renderizadas, a distância delas
     // tela mais larga que as imagens (16:9): a imagem cobre pela largura, então a lente fecha junto
     const a = W / H, ia = HOME.look ? HOME.look.aspect : 0;
     camera.fov = ia && a > ia ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(HOME.fov / 2)) * ia / a)) : HOME.fov;
@@ -1017,6 +1027,16 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     // rolando a página: a maquete congela no último quadro (sem nenhum desenho WebGL) até a rolagem parar
     if (now - lastScroll < 220 && !dirty && !drag && !hl) { if (!spinning) goal.az = cur.az; return; }
     if (spinning) goal.az += dt * 0.07 * spinStep(true, dt); else spinStep(false);
+    if (HOME.look?.rads && !flight) { const b = lookRad(goal.az); if (Math.abs(b - baseRad) > 1e-4) { baseRad = b; goal.rad = baseRad * (selected ? 0.86 : 1); } }
+    // a volta renderizada cobre a tela: a câmera segue andando (a imagem acompanha a pose), sem desenhar
+    if (covered) {
+      const k = 1 - Math.exp(-dt * 5.5); for (const p of KEYS) cur[p] += (goal[p] - cur[p]) * k;
+      // a câmera acompanha (o toque/hover nos andares mira por ela), só não desenha
+      const s = Math.sin(cur.pol);
+      camera.position.set(cur.tx + cur.rad * s * Math.sin(cur.az), Math.max(1.2, cur.ty + cur.rad * Math.cos(cur.pol)), cur.tz + cur.rad * s * Math.cos(cur.az));
+      camera.lookAt(cur.tx, cur.ty, cur.tz); camera.updateMatrixWorld();
+      return;
+    }
     let moving = dirty || hl || Math.abs(fade - (selected ? 1 : 0)) > 0.002;
     for (const p of KEYS) if (Math.abs(goal[p] - cur[p]) > 1e-4) moving = true;
     if (!moving) {
@@ -1105,7 +1125,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   // medição do custo da GPU, chamada pela página durante a pausa da abertura (tela preta por cima,
   // nada se mexe): desenha alguns quadros no enquadramento normal em duas resoluções e espera a GPU
   // terminar cada um (cerca de sincronização da GPU, sem travar a página), o que dá o tempo real de GPU.
-  let calibrating = false;
+  let calibrating = false, calSave = null;
   const glc = renderer.getContext();
   const gpuDone = (t0) => new Promise((res) => {
     const f = glc.fenceSync(glc.SYNC_GPU_COMMANDS_COMPLETE, 0); glc.flush();
@@ -1115,13 +1135,14 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   function calibrate() {
     if (FORCE || !ready || calibrating || mode !== 'orbit' || !holdIntro || document.hidden) return Promise.resolve();
     calibrating = true;
-    const save = { ...cur }, qa = LV[0], qb = LV[LV.length - 1];
+    calSave = { ...cur }; const qa = LV[0], qb = LV[LV.length - 1];
     Object.assign(cur, goal);
     const runs = [[qa, []], [qb, []]];
     let r = 0, n = 0;
     const tEnd = performance.now() + 900; // GPU muito lenta: encerra com o que já mediu
     return new Promise((res) => {
-      const finish = () => { Object.assign(cur, save); calibrating = false; dirty = true; useQ(CLS.fast.q); draw(performance.now()); };
+      // volta a câmera para onde estava, a não ser que a abertura já a tenha pousado no meio da medição
+      const finish = () => { Object.assign(cur, calSave || goal); calSave = null; calibrating = false; dirty = true; useQ(CLS.fast.q); draw(performance.now()); };
       const step = () => {
         // a abertura já saiu (aparelho muito lento): para na hora, sem mostrar os quadros de medição
         if (!holdIntro && !runs[0][1].length) { finish(); res(null); return; }
@@ -1232,12 +1253,14 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     whenReady, preload, calibrate,
     get az() { return cur.az; },
     // pose atual da câmera, para a volta renderizada saber se está alinhada com ela
-    get pose() { return { mode, az: cur.az, pol: cur.pol, rad: cur.rad, ty: cur.ty, tz: cur.tz, shift: cur.shift, base: baseRad, hovered, selected, fov: camera.fov }; },
-    // liga/desliga a pose das imagens renderizadas: { pol, tz, rad, aspect } ou null (pose original)
+    get pose() { return { mode, az: cur.az, pol: cur.pol, rad: cur.rad, ty: cur.ty, tz: cur.tz, shift: cur.shift, base: baseRad, goalAz: goal.az, hovered, selected, fov: camera.fov }; },
+    // liga/desliga a pose das imagens renderizadas: { pol, ty, tz, rad | rads+az0, aspect } ou null (pose original)
+    // a volta renderizada está cobrindo a maquete (ver spin.js): só a pose da câmera precisa andar
+    setCovered(v) { if (covered === !!v) return; covered = !!v; if (!covered) dirty = true; },
     setLook(look) {
-      HOME.look = look; HOME.pol = look ? look.pol : 1.5; HOME.tz = look ? look.tz : 0; HOME.k = look ? look.rad : 46;
+      HOME.look = look; HOME.pol = look ? look.pol : 1.5; HOME.tz = look ? look.tz : 0; HOME.ty = look?.ty ?? HOME_Y; HOME.k = look?.rad ?? 46;
       resize();
-      if (mode === 'orbit' && !selected) { goal.pol = HOME.pol; goal.tz = HOME.tz; frame(); }
+      if (mode === 'orbit' && !selected) { goal.pol = HOME.pol; goal.tz = HOME.tz; goal.ty = HOME.ty; frame(); }
       touched();
     },
     get cam() { return [camera.position.x, camera.position.y, camera.position.z, cur.az, goal.az]; },
@@ -1335,7 +1358,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
         progress: (t) => { if (!faded && t > 0.2) { faded = true; fadeMix(0, 500); } },
         done: () => {
           let landed = false;
-          fly({ az: homeAz, pol: HOME.pol, rad: baseRad, tx: 0, ty: HOME_Y, tz: HOME.tz, shift: 0 }, 1100, {
+          fly({ az: homeAz, pol: HOME.pol, rad: HOME.look ? lookRad(homeAz) : baseRad, tx: 0, ty: HOME.ty, tz: HOME.tz, shift: 0 }, 1100, {
             progress: (t) => { if (!landed && t > 0.5) { landed = true; onLanding?.(); } },
             done: () => {
               mode = 'orbit'; unit = null; flat2d = false; Object.assign(goal, cur); touched();
@@ -1353,6 +1376,13 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     prime() {
       cur.rad = goal.rad * 2.3; cur.pol = 0.62; cur.az = goal.az - 1.5; cur.ty = HOME_Y + 3;
       holdIntro = true; dirty = true;
+    },
+    // abertura sem a descida: a câmera já na pose final (a volta renderizada aparece direto)
+    settle() {
+      holdIntro = false; calSave = null; // medição da GPU em andamento: termina sem voltar a câmera
+      for (const p of KEYS) cur[p] = goal[p];
+      lastTouch = performance.now(); dirty = true;
+      quietAt = performance.now() + 1200;
     },
     // abertura: a câmera desce do alto, de longe, girando até o enquadramento normal
     intro(ms = 3600) {
