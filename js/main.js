@@ -628,6 +628,8 @@ introStarted.then(() => { preloadChunks('sb-3d'); return import('./building.js')
     viewerReady = true; calibrate(); introReady(); // só revela com o primeiro quadro do prédio desenhado
     // plantas 3D e shaders do estúdio preparados em segundo plano, nos momentos em que não aparece
     viewer.preload();
+    // volta renderizada (Blender) por cima da maquete, no computador
+    import('./spin.js').then(({ createSpin }) => createSpin(hero, viewer)).catch((e) => console.warn('Volta renderizada indisponível:', e));
   });
 }).catch((err) => {
   console.warn('Maquete 3D indisponível:', err);

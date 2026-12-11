@@ -654,6 +654,9 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
 
   /* ---------- câmera e interação ---------- */
   // a câmera orbita um alvo (tx, ty, tz): o centro do prédio na vista normal, a unidade no voo
+  // enquadramento de repouso do prédio. Com a volta renderizada por cima (setLook), a câmera usa
+  // exatamente a pose das imagens: mais do alto, mais longe e mirando o centro do lote
+  const HOME = { pol: 1.5, tz: 0, k: 46, fov: 29, look: null };
   const cur = { az: -0.72, pol: 1.5, rad: 60, tx: 0, ty: HOME_Y, tz: 0, shift: 0 };
   const goal = { ...cur };
   const KEYS = Object.keys(cur);
@@ -827,6 +830,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   const frame = () => {
     // subsolo: aproxima mais e mira mais baixo, por cima do muro de contenção do pátio dos fundos
     goal.rad = baseRad * (selected ? 0.86 : 1);
+    goal.tz = selected ? 0 : HOME.tz;
     // no celular o painel cobre a metade de baixo: o subsolo precisa subir para a parte visível
     goal.ty = selected === 'S' ? (W > 860 ? 3.2 : -3.8) : selected ? FLOOR_Y[selected] * 0.5 + HOME_Y * 0.5 : HOME_Y;
     if (selected === 'S') goal.pol = 1.34;
@@ -837,7 +841,11 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     if (!W || !H) return;
     renderer.setSize(W, H); composer.setSize(W, H); composerB.setSize(W, H); dirty = true;
     camera.aspect = W / H;
-    baseRad = 46 / Math.min(1, Math.max(0.5, (W / H) * 1.08));
+    baseRad = HOME.k / Math.min(1, Math.max(0.5, (W / H) * 1.08));
+    // tela mais larga que as imagens (16:9): a imagem cobre pela largura, então a lente fecha junto
+    const a = W / H, ia = HOME.look ? HOME.look.aspect : 0;
+    camera.fov = ia && a > ia ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(HOME.fov / 2)) * ia / a)) : HOME.fov;
+    camera.updateProjectionMatrix();
     if (mode === 'orbit') frame();
     else if (mode === 'studio' && unit) studioBase = studioRad(unit); // reenquadra sem girar nem pular
     // mudar o tamanho apaga o canvas: redesenha no mesmo quadro (no celular a barra de endereço
@@ -932,7 +940,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
       drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY;
       if (mode === 'fly') return;
       goal.az -= dx * 0.0065;
-      if (mode === 'orbit' && e.pointerType === 'mouse') goal.pol = THREE.MathUtils.clamp(goal.pol - dy * 0.004, 1.05, 1.53);
+      if (mode === 'orbit' && e.pointerType === 'mouse' && !HOME.look) goal.pol = THREE.MathUtils.clamp(goal.pol - dy * 0.004, 1.05, 1.53);
       if (mode === 'studio') goal.pol = THREE.MathUtils.clamp(goal.pol - dy * 0.0045, 0.32, 1.25); // arrastar na vertical: ver mais de cima
       canvas.classList.add('dragging'); touched();
       if (drag.moved > 6 && hovered) { hovered = null; paint(); onHover(null, e); }
@@ -1214,7 +1222,8 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
       if (mode !== 'orbit') return;
       // o subsolo (salão, kids e pet) fica nos fundos: gira o prédio de costas, um pouco de lado
       if (k === 'S' && selected !== 'S') { const back = Math.PI - 0.38; goal.az = cur.az + Math.atan2(Math.sin(back - cur.az), Math.cos(back - cur.az)); }
-      if (selected === 'S' && k !== 'S') goal.pol = 1.5; // saindo do subsolo: volta à altura normal
+      if (selected === 'S' && k !== 'S') goal.pol = HOME.pol; // saindo do subsolo: volta à altura normal
+      if (!k) goal.pol = HOME.pol;
       selected = k; frame(); paint(); touched();
     },
     highlight(k) { if (mode !== 'orbit') return; hovered = k; paint(); },
@@ -1222,6 +1231,15 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     rotate(d) { goal.az += d; touched(); },
     whenReady, preload, calibrate,
     get az() { return cur.az; },
+    // pose atual da câmera, para a volta renderizada saber se está alinhada com ela
+    get pose() { return { mode, az: cur.az, pol: cur.pol, rad: cur.rad, ty: cur.ty, tz: cur.tz, shift: cur.shift, base: baseRad, hovered, selected, fov: camera.fov }; },
+    // liga/desliga a pose das imagens renderizadas: { pol, tz, rad, aspect } ou null (pose original)
+    setLook(look) {
+      HOME.look = look; HOME.pol = look ? look.pol : 1.5; HOME.tz = look ? look.tz : 0; HOME.k = look ? look.rad : 46;
+      resize();
+      if (mode === 'orbit' && !selected) { goal.pol = HOME.pol; goal.tz = HOME.tz; frame(); }
+      touched();
+    },
     get cam() { return [camera.position.x, camera.position.y, camera.position.z, cur.az, goal.az]; },
     setAz(a) { cur.az = goal.az = a; touched(); dirty = true; }, // diagnóstico: vista fixa
     get scene() { return scene; }, // diagnóstico
@@ -1317,7 +1335,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
         progress: (t) => { if (!faded && t > 0.2) { faded = true; fadeMix(0, 500); } },
         done: () => {
           let landed = false;
-          fly({ az: homeAz, pol: 1.5, rad: baseRad, tx: 0, ty: HOME_Y, tz: 0, shift: 0 }, 1100, {
+          fly({ az: homeAz, pol: HOME.pol, rad: baseRad, tx: 0, ty: HOME_Y, tz: HOME.tz, shift: 0 }, 1100, {
             progress: (t) => { if (!landed && t > 0.5) { landed = true; onLanding?.(); } },
             done: () => {
               mode = 'orbit'; unit = null; flat2d = false; Object.assign(goal, cur); touched();
