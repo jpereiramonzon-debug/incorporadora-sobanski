@@ -841,7 +841,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     if (!W || !H) return;
     renderer.setSize(W, H); composer.setSize(W, H); composerB.setSize(W, H); dirty = true;
     camera.aspect = W / H;
-    baseRad = HOME.k / Math.min(1, Math.max(0.5, (W / H) * 1.08));
+    baseRad = HOME.look ? HOME.k : HOME.k / Math.min(1, Math.max(0.5, (W / H) * 1.08)); // com imagens renderizadas, a distância delas
     // tela mais larga que as imagens (16:9): a imagem cobre pela largura, então a lente fecha junto
     const a = W / H, ia = HOME.look ? HOME.look.aspect : 0;
     camera.fov = ia && a > ia ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(HOME.fov / 2)) * ia / a)) : HOME.fov;

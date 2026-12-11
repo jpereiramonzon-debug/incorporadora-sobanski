@@ -5,7 +5,11 @@
 // (andar destacado, painel aberto, unidade, olhar mais de cima) ela some e a maquete aparece igual.
 const N = 72;
 const AZ0 = -0.72; // ângulo da primeira imagem
-const LOOK = { pol: 1.27, tz: 3.5, rad: 62, aspect: 16 / 9 };
+// tela larga (computador): imagens 16:9; tela em pé (celular): imagens verticais, câmera mais afastada
+const LOOKS = {
+  wide: { pol: 1.27, tz: 3.5, rad: 62, aspect: 16 / 9, dirs: ['1280', '1920'], px: 1700 },
+  tall: { pol: 1.27, tz: 3.5, rad: 125, aspect: 864 / 1920, dirs: ['p576', 'p864'], px: 640 },
+};
 const HOME_Y = 6.6;
 const TAU = Math.PI * 2;
 
@@ -15,26 +19,26 @@ export function createSpin(hero, viewer, { base = 'assets/spin/' } = {}) {
   canvas.setAttribute('aria-hidden', 'true');
   hero.querySelector('.viewer').after(canvas);
   const g = canvas.getContext('2d');
-  const imgs = new Array(N);
+  let imgs = new Array(N), LOOK = null, gen = 0;
   let loaded = 0, all = false, on = false, shown = false, raf = 0, visible = true, lastKey = '';
-  const wide = matchMedia('(min-width: 861px) and (min-aspect-ratio: 1/1)');
+  const wide = matchMedia('(min-aspect-ratio: 1/1)');
 
   // imagens em ordem espalhada: a cada 8, depois a cada 4... (sem fila longa num ângulo só)
   const order = [];
   for (const step of [8, 4, 2, 1]) for (let i = 0; i < N; i += step) if (!order.includes(i)) order.push(i);
-  const big = () => (hero.clientWidth * Math.min(devicePixelRatio || 1, 1.5) > 1700 ? 1920 : 1280);
-  let size = 0;
+  const big = () => LOOK.dirs[hero.clientWidth * Math.min(devicePixelRatio || 1, 1.5) > LOOK.px ? 1 : 0];
   function load() {
-    if (size) return;
-    size = big();
+    const my = ++gen, size = big();
+    imgs = new Array(N); loaded = 0; all = false; lastKey = '';
     let next = 0;
     const one = () => {
-      if (next >= order.length) return;
+      if (my !== gen || next >= order.length) return;
       const i = order[next++];
       const im = new Image();
       im.decoding = 'async';
       im.src = `${base}${size}/${String(i + 1).padStart(3, '0')}.webp`;
       im.decode().catch(() => {}).then(() => {
+        if (my !== gen) return;
         if (im.naturalWidth) { imgs[i] = im; loaded++; }
         if (loaded === N) { all = true; kick(); }
         one();
@@ -75,18 +79,22 @@ export function createSpin(hero, viewer, { base = 'assets/spin/' } = {}) {
   }
   function kick() { if (!raf && on) raf = requestAnimationFrame(tick); }
 
-  function setOn(v) {
-    if (v === on) return;
-    on = v;
-    viewer.setLook(v ? LOOK : null);
-    if (v) { load(); kick(); } else { shown = false; canvas.classList.remove('on'); }
+  // só entra se as imagens daquele formato estiverem publicadas; senão a maquete 3D segue sozinha, na pose de sempre
+  const avail = {};
+  const has = (k) => (avail[k] ??= fetch(`${base}${LOOKS[k].dirs[0]}/001.webp`, { method: 'HEAD' }).then((r) => r.ok, () => false));
+  function pick() {
+    const k = wide.matches ? 'wide' : 'tall';
+    has(k).then((ok) => {
+      if ((wide.matches ? 'wide' : 'tall') !== k) return; // virou a tela enquanto conferia
+      const look = ok ? LOOKS[k] : null;
+      if (look === LOOK) return;
+      LOOK = look; on = !!look; shown = false; canvas.classList.remove('on');
+      viewer.setLook(look);
+      if (look) { load(); kick(); } else gen++;
+    });
   }
-  // só entra se as imagens estiverem publicadas; senão a maquete 3D segue sozinha, na pose de sempre
-  fetch(`${base}1280/001.webp`, { method: 'HEAD' }).then((r) => {
-    if (!r.ok) return;
-    setOn(wide.matches);
-    wide.addEventListener('change', () => setOn(wide.matches));
-  }).catch(() => {});
+  pick();
+  wide.addEventListener('change', pick);
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; kick(); }).observe(hero);
   document.addEventListener('visibilitychange', kick);
   return { get on() { return on; } };
