@@ -539,6 +539,27 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     }
   }
 
+  // luz gravada no Blender (oclusão de ambiente calculada no Cycles): sombra suave sob sacadas e beirais,
+  // nos cantos e junto ao chão, nas peças grandes do prédio (paredes, lajes, pisos e gramado do lote),
+  // que têm uma segunda UV só para ela. Baixa junto com o modelo; se falhar, o prédio aparece sem ela
+  const aoReady = new THREE.TextureLoader().loadAsync('assets/predio-ao.webp').then((t) => {
+    t.flipY = false; t.channel = 1; t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
+  }).catch((e) => { console.warn('luz gravada indisponível', e); return null; });
+  const bakedLight = (g, ao) => {
+    if (!ao) return;
+    const users = new Map();
+    g.traverse((o) => { if (o.isMesh && !Array.isArray(o.material)) { if (!users.has(o.material)) users.set(o.material, []); users.get(o.material).push(o); } });
+    for (const [m, list] of users) {
+      const lm = list.filter((o) => o.geometry.attributes.uv1);
+      if (!lm.length) continue;
+      // material dividido com peças sem a UV de luz: só as que têm recebem uma cópia com ela
+      let mm = m;
+      if (lm.length < list.length) { mm = m.clone(); mm.onBeforeCompile = m.onBeforeCompile; mm.customProgramCacheKey = m.customProgramCacheKey; }
+      mm.aoMap = ao; mm.aoMapIntensity = 1; mm.needsUpdate = true;
+      for (const o of lm) o.material = mm;
+    }
+  };
   const predioReady = loadPredio('assets/predio.glb', {
     onMaterial(m) {
       if (LOOK[m.name]) return LOOK[m.name];
@@ -552,7 +573,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
       }
       return m;
     },
-  }).then((g) => {
+  }).then((g) => aoReady.then((ao) => { bakedLight(g, ao); return g; })).then((g) => {
     // o asfalto do modelo (meio triângulo) sai: a rua inteira é desenhada acima
     g.traverse((o) => { if (o.isMesh && [].concat(o.material).some((m) => m.name === 'Blacktop_Old_01')) o.visible = false; });
     scene.add(g);
