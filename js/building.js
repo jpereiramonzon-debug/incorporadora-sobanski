@@ -250,10 +250,10 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   container.appendChild(canvas);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x8e98b0, 0.0012); // névoa leve e azulada do entardecer: o prédio fica nítido e com cor
+  scene.fog = new THREE.FogExp2(0x56665a, 0.0009); // névoa leve, verde-acinzentada como no render (Blender): o gramado se dissolve no horizonte sem lavar o prédio
   { // cúpula do céu ao entardecer, com brilho do pôr do sol e estrelas
     const g = new THREE.SphereGeometry(480, 48, 32);
-    const stops = [[-1, 0x8e98b0], [0, 0x9aa3b8], [0.025, 0xf2ad76], [0.075, 0xcdb4a8], [0.17, 0x9cb0d2], [0.38, 0x5a78b4], [1, 0x14224f]]; // azul do entardecer com o horizonte laranja, como nas imagens oficiais
+    const stops = [[-1, 0x56665a], [0, 0x5f6e64], [0.025, 0xf2ad76], [0.075, 0xcdb4a8], [0.17, 0x9cb0d2], [0.38, 0x5a78b4], [1, 0x14224f]]; // azul do entardecer com o horizonte laranja, como nas imagens oficiais
     const c = new THREE.Color(), c2 = new THREE.Color(), cols = [];
     const pos = g.attributes.position;
     for (let i = 0; i < pos.count; i++) {
@@ -280,7 +280,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   // céu HDR do entardecer como ambiente: reflexos coerentes em vidros e metais e luz ambiente suave
   scene.environment = skyEnvironment(renderer, { zenith: 0x0d1638, mid: 0x8fa2c8, horizon: 0xf2b07a, ground: 0x241e1a, sunDir: [-0.79, 0.07, 0.6], sunColor: 0xffd2a8, sunPower: 22 });
   scene.environmentIntensity = 0.7;
-  scene.add(new THREE.HemisphereLight(0xb4bed8, 0x47443f, 0.9));
+  scene.add(new THREE.HemisphereLight(0xb2bdbc, 0x3c4a30, 1.05)); // céu neutro e luz rebatida esverdeada do gramado
   const sun = new THREE.DirectionalLight(0xffdfc6, 1.75); // sol baixo, quente mas sem tingir a fachada greige de rosa
   sun.position.set(-34, 17, 26);
   sun.castShadow = true;
@@ -288,7 +288,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 100 });
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
   scene.add(sun);
-  const fill = new THREE.DirectionalLight(0xcfd2e6, 0.55); // luz de preenchimento do lado oposto ao sol
+  const fill = new THREE.DirectionalLight(0xd6d4e6, 0.85); // luz de preenchimento do lado oposto ao sol
   fill.position.set(30, 14, -24); scene.add(fill);
 
   const noise = noiseTex();
@@ -323,7 +323,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   const grassTex = (() => {
     const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
     const g = c.getContext('2d'), r = rng(7);
-    g.fillStyle = '#3d4a2c'; g.fillRect(0, 0, S, S);
+    g.fillStyle = '#38522b'; g.fillRect(0, 0, S, S);
     for (let i = 0; i < 900; i++) { // manchas suaves de tom (repetem sem emenda)
       const x = r() * S, y = r() * S, rad = 4 + r() * 22, v = r();
       g.fillStyle = v < 0.5 ? `rgba(28,36,20,${0.05 + r() * 0.08})` : `rgba(92,104,60,${0.04 + r() * 0.07})`;
@@ -343,7 +343,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGXZ;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvGXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vGXZ;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.062, 0.028), smoothstep(30.0, 75.0, length(vGXZ - vec2(2.0, 9.0))));');
+      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.034, 0.068, 0.024), smoothstep(30.0, 75.0, length(vGXZ - vec2(2.0, 9.0))));');
   };
   groundM.customProgramCacheKey = () => 'ground-fade';
   const worldUV = (g, k = 1 / 7) => { // textura presa ao chão (7 m por repetição), igual em todas as faixas
@@ -395,17 +395,17 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     const zc = (ZR0 + ZR1) / 2;
     for (let x = -E; x < E; x += 6) strip(x, x + 3, zc - 0.06, zc + 0.06, -0.015, paint, 1, 1);
   }
-  const far = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), M(0x3e4a2a, { roughness: 1 })); // horizonte: cor média do gramado, lisa (textura ao longe vira listras)
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), M(0x37502b, { roughness: 1 })); // horizonte: cor média do gramado, lisa (textura ao longe vira listras)
   far.material.userData.flat = true;
   far.geometry.rotateX(-Math.PI / 2); worldUV(far.geometry); far.position.y = -3.4; scene.add(far);
   const plaster = plasterTex();
-  const dark = M(0x6b6a6d, { map: plaster, bumpMap: noise, bumpScale: 1.2 }); // volumes em grafite-taupe, como nas imagens oficiais (vista dos fundos)
-  const light = M(0xe4dfdc, { map: plaster, bumpMap: noise, bumpScale: 1.0 }); // painéis claros greige entre as janelas
+  const dark = M(0x6a606b, { map: plaster, bumpMap: noise, bumpScale: 1.2 }); // volumes em grafite-taupe, como nas imagens oficiais (vista dos fundos)
+  const light = M(0xe3dde6, { map: plaster, bumpMap: noise, bumpScale: 1.0 }); // painéis claros greige entre as janelas
   const corn = M(0x222120, { roughness: 0.6, metalness: 0.2 }); // esquadrias pretas
   const glassM = new THREE.MeshPhysicalMaterial({ color: 0x1b2026, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.14, envMapIntensity: 1.4, depthWrite: false });
   // interiores acesos (cortinas vistas pelas janelas): a cor vem quase toda da luz interna, então todas
   // as janelas ficam com o mesmo brilho, estejam no sol, na sombra do recuo ou do outro lado do prédio
-  const roomGlow = M(0x3b352f, { emissive: 0xffcf96, emissiveIntensity: 0.78, roughness: 0.9 });
+  const roomGlow = M(0x3b352f, { emissive: 0xffdcb0, emissiveIntensity: 1.1, roughness: 0.9 });
   roomGlow.userData.flat = true;
   // portão da garagem e ferragens do muro da frente: grafite com leve brilho (no modelo era preto puro,
   // sem nenhuma forma visível)
@@ -586,7 +586,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
       o.position.set(x + Math.cos(a) * hr, gy + 6.6 * s + v * 2.3 * s * sh + (v < 0 ? 0.5 : 0), z + Math.sin(a) * hr);
       o.scale.set(k * 1.15, k * 0.8, k * 1.15); o.rotation.set(rt() * 3, rt() * 3, rt() * 3); o.updateMatrix();
       leaves.setMatrixAt(n, o.matrix);
-      leaves.setColorAt(n++, col.setHSL(0.2 + rt() * 0.06, 0.16 + rt() * 0.1, 0.16 + rt() * 0.1 + (v > 0.3 ? 0.06 : 0))); // copa: mais clara no topo, onde o céu ilumina
+      leaves.setColorAt(n++, col.setHSL(0.24 + rt() * 0.05, 0.3 + rt() * 0.12, 0.2 + rt() * 0.1 + (v > 0.3 ? 0.07 : 0))); // copa: mais clara no topo, onde o céu ilumina
     }
   });
   for (let i = 0; i < 0; i++) { // canteiro: agora vem do modelo do projeto

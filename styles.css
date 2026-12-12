@@ -182,8 +182,6 @@ h1 em,h2 em,h3 em,.brand em,.t-welcome h2 em{font-style:normal}
 .viewer canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;outline:none;opacity:0;transition:opacity 1.2s}
 .viewer canvas.dragging{cursor:grabbing}
 /* volta renderizada por cima da maquete (só desenha quando a câmera está na pose das imagens) */
-.spin{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .35s ease}
-.spin.on{opacity:1}
 .viewer canvas:focus-visible{outline:2px solid var(--gold-soft);outline-offset:-4px}
 .hero.ready .viewer canvas{opacity:1}
 .hero.no3d .viewer{background:url(assets/fachada.jpg) center/cover}
