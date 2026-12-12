@@ -32,7 +32,7 @@ for o in T:
     for m in o.data.materials:
         if not m.use_nodes: m.use_nodes=True
         n=m.node_tree.nodes.new('ShaderNodeTexImage'); n.image=img; m.node_tree.nodes.active=n
-sc=bpy.context.scene; sc.render.engine='CYCLES'; sc.cycles.device='CPU'; sc.cycles.samples=SPP
+sc=bpy.context.scene; sc.render.engine='CYCLES'; sc.cycles.device='CPU'; sc.cycles.samples=SPP; sc.cycles.use_adaptive_sampling=False
 w=bpy.data.worlds.new('w'); sc.world=w; w.light_settings.distance=float(os.environ.get('AOD','2.5'))
 sc.render.bake.margin=6; sc.render.bake.use_clear=True
 t=time.time(); bpy.ops.object.bake(type='AO'); print('BAKE',round(time.time()-t,1))

@@ -434,6 +434,17 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   // o mesmo pixel e a luz vazava como fios e pontinhos brancos. Com o deslocamento de profundidade a parede
   // sempre ganha; as cortinas, que ficam bem atrás das janelas, continuam aparecendo
   Object.assign(roomGlow, { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 });
+  // luz de ambiente de verdade: mais clara perto do teto de cada andar (pé-direito de 3 m) e mais
+  // quente e suave embaixo, em vez de um retângulo bege chapado. Igual em todas as janelas
+  roomGlow.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vRoomY;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvRoomY = (modelMatrix * vec4(transformed, 1.0)).y;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRoomY;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n'
+        + 'float roomH = fract(vRoomY / 3.0);\n'
+        + 'totalEmissiveRadiance *= mix(vec3(0.78, 0.7, 0.6), vec3(1.12, 1.08, 1.02), smoothstep(0.15, 0.92, roomH));');
+  };
+  roomGlow.customProgramCacheKey = () => 'room-glow-grad';
   // portão da garagem e ferragens do muro da frente: grafite com leve brilho (no modelo era preto puro,
   // sem nenhuma forma visível)
   const graphite = M(0x34332f, { roughness: 0.48, metalness: 0.35, name: 'look-graphite' });
