@@ -382,6 +382,22 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   const ZS = 24.85; // alinhamento do lote com a calçada
   patch(-E, lx0, lz0, ZS, 2.5, 0.8);
   patch(15.3, E, lz0, ZS, 2.5, 0.8);
+  // faixa de grama entre a lateral esquerda do prédio e o gramado do modelo (x -5,02 a -5,5, z -9,6 a
+  // 23,4): o modelo deixava ali um vão de 45 cm até o piso do subsolo, e de perto aparecia o fundo
+  // escuro. Junto ao prédio segue o terreno; na frente sobe até o nível do piso de concreto
+  {
+    const g = new THREE.PlaneGeometry(0.48, 33, 1, 66);
+    g.rotateX(-Math.PI / 2); g.translate(-5.26, 0, 6.9);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i), inner = x > -5.26;
+      p.setY(i, inner && z > 14.3 ? -0.005 : slope(z) - 0.02);
+    }
+    g.computeVertexNormals(); worldUV(g);
+    const gm = groundM.clone(); gm.onBeforeCompile = groundM.onBeforeCompile; gm.customProgramCacheKey = groundM.customProgramCacheKey;
+    Object.assign(gm, { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 }); // por baixo do gramado onde encosta
+    const m = new THREE.Mesh(g, gm); m.receiveShadow = true; scene.add(m);
+  }
   // rua na frente do prédio, inteira: o asfalto do modelo era só um triângulo (meia rua na diagonal,
   // com buracos dos lados). Calçada de concreto dos dois lados, asfalto e faixa central tracejada
   {
@@ -610,7 +626,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
           .replace('#include <project_vertex>', '#include <project_vertex>\nvAoW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAoW;')
           .replace('#include <aomap_fragment>', THREE.ShaderChunk.aomap_fragment.replace('aoMapIntensity + 1.0;',
-            'aoMapIntensity + 1.0;\n\tambientOcclusion = mix(ambientOcclusion, 1.0, step(4.85, abs(vAoW.x)) * (1.0 - smoothstep(0.2, 0.5, vAoW.y)));'));
+            'aoMapIntensity + 1.0;\n\tambientOcclusion = mix(ambientOcclusion, 1.0, step(4.85, abs(vAoW.x)) * (1.0 - smoothstep(2.7, 2.95, vAoW.y)));'));
       };
       mm.customProgramCacheKey = () => (prevKey ? prevKey.call(mm) : '') + '|ao-base';
       for (const o of lm) o.material = mm;
