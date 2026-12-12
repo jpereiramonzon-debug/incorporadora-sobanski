@@ -558,6 +558,10 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   // que têm uma segunda UV só para ela. Baixa junto com o modelo; se falhar, o prédio aparece sem ela
   const aoReady = new THREE.TextureLoader().loadAsync('assets/predio-ao.webp').then((t) => {
     t.flipY = false; t.channel = 1; t.colorSpace = THREE.SRGBColorSpace;
+    // sem mipmaps: nas versões reduzidas as ilhas vizinhas da textura se misturam e, com a parede
+    // vista de lado (celulares sem filtro anisotrópico), a luz virava blocos de 1 a 2 m. A luz gravada
+    // é suave, então a textura cheia não serrilha
+    t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
     t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
   }).catch((e) => { console.warn('luz gravada indisponível', e); return null; });
   const bakedLight = (g, ao) => {
