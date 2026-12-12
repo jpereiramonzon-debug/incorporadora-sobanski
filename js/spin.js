@@ -25,7 +25,7 @@ const LOOKS = {
   ],
 };
 // séries novas publicadas (enquanto uma série ainda está sendo renderizada, fica fora da lista)
-const NEW = { wide: false, tall: false };
+const NEW = { wide: false, tall: true };
 for (const k of ['wide', 'tall']) if (!NEW[k]) LOOKS[k].shift();
 const MAX_DPR = 3;
 
