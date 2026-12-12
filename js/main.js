@@ -612,7 +612,7 @@ function late() {
 introStarted.then(() => setTimeout(late, 4000));
 addEventListener('scroll', late, { once: true, passive: true });
 
-introStarted.then(() => { preloadChunks('sb-3d'); return Promise.all([import('./building.js'), import('./framing.js')]); }).then(([{ createViewer }, { applyFraming }]) => {
+introStarted.then(() => { preloadChunks('sb-3d'); return import('./building.js'); }).then(({ createViewer }) => {
   late();
   viewer = createViewer($('viewer'), {
     onSelect: selectFromBuilding,
@@ -622,8 +622,6 @@ introStarted.then(() => { preloadChunks('sb-3d'); return Promise.all([import('./
     },
   });
   if (new URLSearchParams(location.search).has('debug3d')) window.__viewer = viewer;
-  // enquadramento escolhido antes da câmera da abertura ser posicionada
-  applyFraming(viewer);
   hero.classList.add('ready');
   if (introState === 'playing' || introState === 'waiting') viewer.prime();
   viewer.whenReady.then(() => {
