@@ -351,7 +351,18 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * k, p.getZ(i) * k);
   };
   const LOT = [-15.3, 20.6, -16.7, 34.8]; // x0, x1, z0, z1 do terreno do modelo, no referencial da maquete
-  const slope = (z) => (z > -12 ? 0 : z < -24 ? -3.2 : -3.2 * ((-12 - z) / 12) ** 1.4 / 1);
+  // altura do gramado de fora: a mesma do gramado do lote na divisa (medida no modelo: 0 na rua,
+  // -2,55 m no fundo), e depois do fundo segue descendo até -3,2. Antes ficava na altura da rua até
+  // z = -12 e o lote, mais baixo, virava um degrau de até 1,7 m com a borda solta na frente do subsolo
+  const LOT_H = [[24.85, 0], [20, -0.13], [10, -0.53], [5, -0.73], [0, -0.92], [-3, -1.04], [-6, -1.16], [-8, -1.24], [-10, -1.39], [-12, -1.74], [-14, -2.1], [-16.7, -2.56], [-20, -2.95], [-24, -3.2]];
+  const slope = (z) => {
+    if (z >= LOT_H[0][0]) return 0;
+    for (let i = 1; i < LOT_H.length; i++) {
+      const [z1, h1] = LOT_H[i];
+      if (z >= z1) { const [z0, h0] = LOT_H[i - 1]; return h1 + (h0 - h1) * (z - z1) / (z0 - z1); }
+    }
+    return -3.2;
+  };
   // o terreno de fora é feito de 4 faixas que terminam exatamente na borda do lote: nenhuma face
   // inclinada atravessa a divisa (antes, uma grade de 2,5 m descia em rampa para dentro do lote e
   // invadia o pátio do subsolo, onde ficam salão, kids e pet)
@@ -1291,6 +1302,8 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
     get cam() { return [camera.position.x, camera.position.y, camera.position.z, cur.az, goal.az]; },
     setAz(a) { cur.az = goal.az = a; touched(); dirty = true; }, // diagnóstico: vista fixa
     get scene() { return scene; }, // diagnóstico
+    get camera() { return camera; }, // diagnóstico
+    setView(o) { Object.assign(cur, o); Object.assign(goal, o); touched(); dirty = true; }, // diagnóstico: vista livre
     probe(x, z) { // diagnóstico: o que há no chão em (x, z), olhando de cima
       const rc = new THREE.Raycaster(new THREE.Vector3(x, 40, z), new THREE.Vector3(0, -1, 0)); rc.camera = camera;
       const h = rc.intersectObjects(scene.children, true).find((h) => h.object.isMesh && !h.object.isInstancedMesh && h.point.y < 1.2);

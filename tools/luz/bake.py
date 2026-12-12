@@ -9,6 +9,11 @@ T=[bpy.data.objects[n] for n in names if n in bpy.data.objects]
 print('targets',len(T),[o.name for o in T])
 for o in bpy.data.objects:
     if o.type in ('LIGHT','CAMERA'): bpy.data.objects.remove(o)
+# o gramado do lote não escurece as paredes: ele corta a base em diagonal e, na resolução da
+# textura, a linha vira escadinha de blocos (a sombra em tempo real cuida do contato com o chão)
+NOOCC={'_00_-_GRAMA_02','Grass_Dark_Green'}
+for o in [o for o in bpy.data.objects if o.type=='MESH']:
+    if any(m and m.name.split('.')[0] in NOOCC for m in o.data.materials): o.hide_render=True; print('sem oclusao',o.name)
 bpy.ops.object.select_all(action='DESELECT')
 for o in T:
     if o.data.users>1: o.data=o.data.copy()
@@ -20,7 +25,7 @@ bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.0, area_weight=0.0, scale_to_bounds=False)
 bpy.ops.uv.select_all(action='SELECT')
 bpy.ops.uv.average_islands_scale()
-bpy.ops.uv.pack_islands(rotate=True, margin=0.0015)
+bpy.ops.uv.pack_islands(rotate=True, margin=0.003)
 bpy.ops.object.mode_set(mode='OBJECT'); print('UV',round(time.time()-t,1))
 img=bpy.data.images.new('ao',RES,RES,alpha=False); img.generated_color=(1,1,1,1)
 for o in T:
