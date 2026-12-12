@@ -410,8 +410,12 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   far.material.userData.flat = true;
   far.geometry.rotateX(-Math.PI / 2); worldUV(far.geometry); far.position.y = -3.4; scene.add(far);
   const plaster = plasterTex();
-  const dark = M(0x6a606b, { map: plaster, bumpMap: noise, bumpScale: 1.2 }); // volumes em grafite-taupe, como nas imagens oficiais (vista dos fundos)
-  const light = M(0xe3dde6, { map: plaster, bumpMap: noise, bumpScale: 1.0 }); // painéis claros greige entre as janelas
+  // paredes do prédio sem relevo de ruído: em muitos celulares o relevo é calculado em blocos de
+  // 2×2 pixels e a parede, vista de lado ao girar, piscava em quadradinhos. A textura de reboco
+  // (manchas de tom) continua; "flat" também evita que o ajuste automático use o reboco como relevo
+  const dark = M(0x6a606b, { map: plaster }); // volumes em grafite-taupe, como nas imagens oficiais (vista dos fundos)
+  const light = M(0xe3dde6, { map: plaster }); // painéis claros greige entre as janelas
+  dark.userData.flat = true; light.userData.flat = true;
   const corn = M(0x222120, { roughness: 0.6, metalness: 0.2 }); // esquadrias pretas
   const glassM = new THREE.MeshPhysicalMaterial({ color: 0x1b2026, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.14, envMapIntensity: 1.4, depthWrite: false });
   // interiores acesos (cortinas vistas pelas janelas): a cor vem quase toda da luz interna, então todas
