@@ -575,6 +575,18 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
       let mm = m;
       if (lm.length < list.length) { mm = m.clone(); mm.onBeforeCompile = m.onBeforeCompile; mm.customProgramCacheKey = m.customProgramCacheKey; }
       mm.aoMap = ao; mm.aoMapIntensity = 1; mm.needsUpdate = true;
+      // paredes laterais da base (lado de fora, junto ao chão): sem luz gravada, lisas e iguais dos
+      // dois lados. Ali a textura, vista de lado ao girar, mostrava blocos em alguns celulares
+      const prev = mm.onBeforeCompile, prevKey = mm.customProgramCacheKey;
+      mm.onBeforeCompile = (sh, r) => {
+        prev?.call(mm, sh, r);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAoW;')
+          .replace('#include <project_vertex>', '#include <project_vertex>\nvAoW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAoW;')
+          .replace('#include <aomap_fragment>', THREE.ShaderChunk.aomap_fragment.replace('aoMapIntensity + 1.0;',
+            'aoMapIntensity + 1.0;\n\tambientOcclusion = mix(ambientOcclusion, 1.0, step(4.85, abs(vAoW.x)) * (1.0 - smoothstep(0.2, 0.5, vAoW.y)));'));
+      };
+      mm.customProgramCacheKey = () => (prevKey ? prevKey.call(mm) : '') + '|ao-base';
       for (const o of lm) o.material = mm;
     }
   };
