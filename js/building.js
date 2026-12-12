@@ -407,6 +407,10 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   // as janelas ficam com o mesmo brilho, estejam no sol, na sombra do recuo ou do outro lado do prédio
   const roomGlow = M(0x3b352f, { emissive: 0xffdcb0, emissiveIntensity: 1.1, roughness: 0.9 });
   roomGlow.userData.flat = true;
+  // no modelo, partes desse interior aceso ficam coladas na fachada (a 1 mm da parede): as duas disputavam
+  // o mesmo pixel e a luz vazava como fios e pontinhos brancos. Com o deslocamento de profundidade a parede
+  // sempre ganha; as cortinas, que ficam bem atrás das janelas, continuam aparecendo
+  Object.assign(roomGlow, { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 });
   // portão da garagem e ferragens do muro da frente: grafite com leve brilho (no modelo era preto puro,
   // sem nenhuma forma visível)
   const graphite = M(0x34332f, { roughness: 0.48, metalness: 0.35, name: 'look-graphite' });
@@ -477,8 +481,7 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   // no pátio e nas janelas, que aparecem por cima do muro de contenção
   function subsoloLights() {
     for (const x of [-3.2, 0, 3.2]) { const l = new THREE.PointLight(0xffc48a, 9, 7.5, 1.6); l.position.set(x, -0.9, -16.1); scene.add(l); }
-    const wash = new THREE.MeshBasicMaterial({ map: washTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
-    for (const x of [-3.4, 3.4]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.4), wash); w.rotation.y = Math.PI; w.position.set(x, -1.6, -15.42); scene.add(w); }
+    // (os dois brilhos retangulares na parede dos fundos saíram: pareciam dois painéis de luz que não existem no projeto)
   }
 
   // esquadrias de 2 folhas: no modelo exportado só veio o caixilho de cima (as folhas param ~0,58 m acima
@@ -589,8 +592,9 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
 
   // vegetação
   const rt = rng(3);
-  // árvores fora do lote do projeto (o lote, o muro e a palmeira da frente vêm do modelo)
-  const trees = [[-19.5, 9, 1.15], [-21, -3, 1.2], [-19, -14, 1.3], [24, 10, 1.05], [25.5, -2, 1.2], [24, -13, 1.05], [-15, -27, 1.3], [17, -27, 1.2], [-9, -38, 1.4], [9, -40, 1.3], [-30, 14, 1], [32, 16, 1.1], [-30, -24, 1.5], [31, -26, 1.4]];
+  // árvores fora do lote do projeto (o lote, o muro e a palmeira da frente vêm do modelo). A primeira ficava
+  // na frente da lateral (-19,5; 9) e jogava uma sombra preta na parede: foi para trás e mais longe, onde a sombra cai fora do prédio e não fica na frente da vista inicial
+  const trees = [[-36, -12, 1.15], [-21, -3, 1.2], [-19, -14, 1.3], [24, 10, 1.05], [25.5, -2, 1.2], [24, -13, 1.05], [-15, -27, 1.3], [17, -27, 1.2], [-9, -38, 1.4], [9, -40, 1.3], [-30, 14, 1], [32, 16, 1.1], [-30, -24, 1.5], [31, -26, 1.4]];
   const BLOBS = 170;
   const leafTex = leafCardTex();
   const leafMat = new THREE.MeshStandardMaterial({ map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.82, envMapIntensity: 0.35, userData: { flat: true } });
