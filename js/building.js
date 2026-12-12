@@ -416,7 +416,15 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   const dark = M(0x6a606b, { map: plaster }); // volumes em grafite-taupe, como nas imagens oficiais (vista dos fundos)
   const light = M(0xe3dde6, { map: plaster }); // painéis claros greige entre as janelas
   dark.userData.flat = true; light.userData.flat = true;
+  // o modelo do SketchUp tem faces de materiais diferentes no mesmo plano (painel claro sobre parede
+  // escura, esquadria, pedra e forro sobre a parede). Sem ordem definida, cada GPU escolhe uma por
+  // pixel e, no celular, a parede piscava em retângulos ao girar. Aqui a ordem é fixa em todo aparelho:
+  // detalhes por cima, depois a parede escura, o grafite e o painel claro (como já aparecia no computador)
+  Object.assign(dark, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
+  Object.assign(light, { polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 4 });
   const corn = M(0x222120, { roughness: 0.6, metalness: 0.2 }); // esquadrias pretas
+  // esquadria preta no mesmo plano do painel claro (linhas dos andares): o painel fica por cima
+  Object.assign(corn, { polygonOffset: true, polygonOffsetFactor: 1.8, polygonOffsetUnits: 6 });
   const glassM = new THREE.MeshPhysicalMaterial({ color: 0x1b2026, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.14, envMapIntensity: 1.4, depthWrite: false });
   // interiores acesos (cortinas vistas pelas janelas): a cor vem quase toda da luz interna, então todas
   // as janelas ficam com o mesmo brilho, estejam no sol, na sombra do recuo ou do outro lado do prédio
@@ -429,6 +437,9 @@ export function createViewer(container, { onHover = () => {}, onSelect = () => {
   // portão da garagem e ferragens do muro da frente: grafite com leve brilho (no modelo era preto puro,
   // sem nenhuma forma visível)
   const graphite = M(0x34332f, { roughness: 0.48, metalness: 0.35, name: 'look-graphite' });
+  // onde o grafite está no mesmo plano da parede escura (bordas das lajes), a parede fica por cima,
+  // como já aparecia no computador; o portão e as ferragens não estão nesse plano e seguem visíveis
+  Object.assign(graphite, { polygonOffset: true, polygonOffsetFactor: 1.2, polygonOffsetUnits: 3 });
   const blockGlow = M(0xe9ece6, { emissive: 0xffe6c2, emissiveIntensity: 0.55, roughness: 0.3 });
   // acabamentos do entardecer das imagens oficiais, aplicados pelo nome do material do SketchUp
   const LOOK = {

@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'meshoptimizer';
 import fs from 'fs';
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-const doc = await io.read('predio-original.glb');
+const doc = await io.read(process.argv[2] || 'predio-limpo.glb');
 await doc.transform(dequantize());
 for (const e of doc.getRoot().listExtensionsUsed()) if (e instanceof EXTMeshoptCompression || e instanceof KHRMeshQuantization) e.dispose();
 const TARGET = new Set(['Color_M02','__Color_M01_1','_5008696_1','Polished_Concrete_New','RC_-_REVESTIMENTO_-_HEXAGONAL_VERDE_-_SEM_MARCA','Color_M08','__auto_10','RC_-_GESSO','Stone_Granite_Polished1','RC_-_TIJOLINHO_TIPO_08','RC_-_PORCELANATO_INTERNO_ACETINADO_CIMENTO_QUEIMADO','RC_-_PEDRA_ARTIFICIAIS_WHITE_DIAMOND_SILESTONE_POLIDO_1']);
