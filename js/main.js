@@ -285,7 +285,7 @@ function renderCard(id) {
     <div class="uc-area"><b>${sp['área total']}</b><span>área total · ${sp['área equivalente']} de área equivalente</span></div>
     <dl class="uc-grid">${rows.map(([l, v]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join('')}</dl>
     <ul class="uc-feats">${m.features.map((t) => `<li>${t}</li>`).join('')}</ul>
-    <div class="uc-actions"><button type="button" class="btn" data-uc="interest">Tenho interesse</button><button type="button" class="btn btn-ghost" data-uc="gallery">Galeria de imagens</button>${m.tour ? `<a class="btn btn-ghost" href="tour.html#${m.tour}">Tour 360°</a>` : ''}</div>
+    <div class="uc-actions"><button type="button" class="btn" data-uc="interest">Tenho interesse</button>${m.tour ? `<a class="btn btn-ghost" href="tour.html#${m.tour}">Tour 360°</a>` : ''}<button type="button" class="btn btn-ghost uc-gal" data-uc="gallery">Galeria de imagens</button></div>
     <small>Planta de divulgação e imagens ilustrativas. Mobiliário não incluso.</small>
   </div>`;
 }

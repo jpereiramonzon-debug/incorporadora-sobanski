@@ -697,8 +697,12 @@ html.no-scroll,html.no-scroll body{overflow:hidden;overscroll-behavior:none}
 .uc-feats{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:7px}
 .uc-feats li{position:relative;padding-left:20px;font-size:.88rem;color:#3c352c;line-height:1.4}
 .uc-feats li::before{content:"";position:absolute;left:2px;top:.45em;width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px rgba(201,164,92,.18)}
-.uc-actions{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
-.uc-actions .btn{padding:12px 20px}
+.uc-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.uc-actions>*{width:100%;min-width:0;justify-content:center;text-align:center;padding-left:12px;padding-right:12px;white-space:nowrap}
+.uc-actions .uc-gal{grid-column:1/-1}
+.uc-actions>*:first-child:nth-last-child(2){grid-column:1/-1}
+.uc-actions .btn{padding:12px}
+@media (max-width:380px){.uc-actions .btn{padding:12px 6px;letter-spacing:.1em;font-size:.68rem}}
 .unit-card .btn-ghost{color:#6f5524;border-color:var(--gold)}
 .unit-card .btn-ghost:hover{background:#f6efe1;color:#4d3a17}
 .uc-link{all:unset;cursor:pointer;display:inline-block;font-size:.8rem;color:#6f5524;border-bottom:1px solid currentColor;margin-bottom:12px}
