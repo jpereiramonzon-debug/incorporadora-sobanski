@@ -291,7 +291,7 @@ function renderCard(id) {
 }
 function renderSwitch(id) {
   usFloor.textContent = floorOf(id[0]).name;
-  usUnits.innerHTML = UNIT_SLOTS.map((s) => `<button type="button" data-unit="${id[0]}${s.fin}" aria-pressed="${s.fin === id.slice(1)}" aria-label="Apartamento ${id[0]}${s.fin}, ${s.tipo}"><b>${id[0]}${s.fin}</b><small>${s.tipo}</small></button>`).join('');
+  usUnits.innerHTML = [...UNIT_SLOTS].sort((a, b) => a.fin.localeCompare(b.fin)).map((s) => `<button type="button" data-unit="${id[0]}${s.fin}" aria-pressed="${s.fin === id.slice(1)}" aria-label="Apartamento ${id[0]}${s.fin}, ${s.tipo}"><b>${id[0]}${s.fin}</b><small>${s.tipo}</small></button>`).join('');
   unitSwitch.querySelector('[data-step="-1"]').disabled = id[0] === '1';
   unitSwitch.querySelector('[data-step="1"]').disabled = id[0] === '3';
 }
