@@ -61,9 +61,11 @@ const MODELS = {
     media: [
       ['assets/planta-tipo02.webp', 'Planta', 'Planta oficial do Apartamento Tipo 02'],
       ['assets/tipo02-cozinha-sala.webp', 'Cozinha e sala', 'Cozinha e sala integradas, com treliça de madeira e sofá curvo'],
-      ['assets/tipo02-cozinha-v2.webp', 'Cozinha', 'Cozinha com nichos de vidro canelado, geladeira inox e dois fornos'],
+      ['assets/tipo02-sala-tv.webp', 'Sala de TV', 'Sala de TV com painel ripado, treliça de madeira e sofá branco'],
+      ['assets/tipo02-cozinha-v2.webp', 'Cozinha', 'Cozinha com nichos iluminados, geladeira inox, dois fornos e mesa redonda'],
       ['assets/tipo02-sacadas.webp', 'Sacadas', 'Sacada do quarto 01 e sacada com área de serviço e churrasqueira'],
       ['assets/tipo02-quarto-01.webp', 'Quarto 01', 'Quarto com painel de madeira e cabeceira estofada'],
+      ['assets/tipo02-quarto-02.webp', 'Quarto 02', 'Quarto infantil com painéis estofados e armário de palhinha'],
     ],
   },
   t03: {
@@ -84,7 +86,6 @@ const MODELS = {
       ['assets/tipo03-quarto1-b.webp', 'Quarto 1', 'Quarto 1 com armário e cabeceira estofada'],
       ['assets/tipo03-quarto2-a.webp', 'Quarto 2', 'Quarto 2 infantil com acesso à sacada'],
       ['assets/tipo03-quarto2-b.webp', 'Quarto 2', 'Quarto 2 infantil com armários'],
-      ['assets/tipo03-infantil.webp', 'Quarto infantil', 'Quarto infantil com painéis estofados e armário de palhinha (Tipos 03 e 04)'],
     ],
   },
   t04: {
@@ -284,7 +285,7 @@ function renderCard(id) {
     <div class="uc-area"><b>${sp['área total']}</b><span>área total · ${sp['área equivalente']} de área equivalente</span></div>
     <dl class="uc-grid">${rows.map(([l, v]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join('')}</dl>
     <ul class="uc-feats">${m.features.map((t) => `<li>${t}</li>`).join('')}</ul>
-    <div class="uc-actions"><button type="button" class="btn" data-uc="interest">Tenho interesse</button>${m.tour ? `<a class="btn btn-ghost" href="tour.html#${m.tour}">Tour 360°</a>` : ''}</div>
+    <div class="uc-actions"><button type="button" class="btn" data-uc="interest">Tenho interesse</button><button type="button" class="btn btn-ghost" data-uc="gallery">Galeria de imagens</button>${m.tour ? `<a class="btn btn-ghost" href="tour.html#${m.tour}">Tour 360°</a>` : ''}</div>
     <small>Planta de divulgação e imagens ilustrativas. Mobiliário não incluso.</small>
   </div>`;
 }
@@ -463,6 +464,7 @@ unitCard.addEventListener('click', (e) => {
   const u = unitInfo(unitId);
   if (a.dataset.uc === 'interest') window.SobanskiChat?.open({ interest: u.model, where: `${u.floorName}, apartamento ${unitId}` });
   else if (a.dataset.uc === 'plan') openPlan(a.querySelector('img'));
+  else if (a.dataset.uc === 'gallery') openGallery(PLAN_SPOTS[u.fin]?.[0] || u.model);
 });
 // planta oficial em tela cheia, inteira (sem corte), com a versão em alta definição
 const planView = $('planView'), planImg = planView.querySelector('img'), hint = planView.querySelector('.pv-hint');
@@ -717,7 +719,9 @@ for (const ev of ['pointerover', 'focusin', 'touchstart']) document.addEventList
     img.src = best(src); img.alt = alt; cap.textContent = c;
     thumbs.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', k === at));
   };
-  const open = (card) => {
+  window.openGallery = (planId) => {
+    const card = document.querySelector(`.g-plan[data-plan="${planId}"]`) || document.querySelector(`.g-plan[data-model="${planId}"]`);
+    if (!card) return;
     model = card.dataset.model;
     const m = MODELS[model];
     list = m.media.filter(([src]) => !src.includes('planta-')); // a planta já está no cartão
@@ -729,7 +733,7 @@ for (const ev of ['pointerover', 'focusin', 'touchstart']) document.addEventList
     show(0); box.querySelector('.gbox-x').focus();
   };
   const close = () => { box.hidden = true; document.body.classList.remove('gbox-open'); lastFocus?.focus?.({ preventScroll: true }); };
-  document.querySelector('.plans-x')?.addEventListener('click', (e) => { const b = e.target.closest('[data-gallery]'); if (b) open(b.closest('.g-plan')); });
+  document.querySelector('.plans-x')?.addEventListener('click', (e) => { const b = e.target.closest('[data-gallery]'); if (b) openGallery(b.closest('.g-plan').dataset.plan); });
   box.addEventListener('click', (e) => {
     if (e.target === box || e.target.closest('.gbox-x')) return close();
     if (e.target.closest('.prev')) return show(at - 1);
