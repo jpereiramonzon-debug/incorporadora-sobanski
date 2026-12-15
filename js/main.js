@@ -372,6 +372,13 @@ const planZoom = (() => {
     get busy() { return moved; }, // o toque foi arrasto/pinça/toque duplo: não abre o tour
   };
 })();
+// o toque no prédio que abre o apartamento não pode "vazar" para a planta que surge sob o dedo:
+// a planta só aceita cliques que começaram nela
+let upDownAt = 0;
+$('upBox').addEventListener('pointerdown', () => { upDownAt = performance.now(); }, true);
+$('upBox').addEventListener('click', (e) => {
+  if (e.detail && performance.now() - upDownAt > 1500) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
 // sem botões na planta: tocar num cômodo abre o tour do ambiente mais próximo do toque
 $('upBox').addEventListener('click', (e) => {
   if (e.target.closest('.up-spot')) return;
