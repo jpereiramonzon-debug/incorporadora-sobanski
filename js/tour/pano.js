@@ -8,6 +8,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const AP = {
   '01': ['Apartamento 01', 'Tipo 01 · 60,60 m² · 2 quartos'],
   '02': ['Apartamento 02', 'Tipo 02 · 60,94 m² · 2 quartos'],
+  '03': ['Apartamento 03 e 05', 'Tipo 03 e 05 · 57,00 m² · 2 quartos'],
   '04': ['Apartamento 04', 'Tipo 04 · 30,85 m² · 1 quarto'],
 };
 // id, apartamento, título, descrição
@@ -17,6 +18,8 @@ const PANOS = [
   ['ap01-quarto2', '01', 'Quarto com sacada', 'Cabeceira em madeira e nicho'],
   ['ap02-cozinha', '02', 'Cozinha e sala', 'Cozinha, jantar e estar'],
   ['ap02-quarto1', '02', 'Quarto com sacada', 'Armário com portas de vidro'],
+  ['ap02-quarto2', '02', 'Quarto infantil', 'Quarto 02 com cama baixa e mesinha'],
+  ['ap03-sala', '03', 'Sala e cozinha', 'Estar, jantar e cozinha integrados'],
   ['ap04-sala', '04', 'Sala e cozinha', 'Cozinha compacta com área de serviço'],
 ].map(([id, ap, title, sub]) => ({ id, ap, title, sub, group: AP[ap][0] }));
 
@@ -27,6 +30,8 @@ function resolve(h) {
   if (/^t01-quarto-?1/.test(h)) return 'ap01-quarto';
   if (/^t01-quarto-?2/.test(h)) return 'ap01-quarto2';
   if (/^t01/.test(h) || h === 'ap01') return 'ap01-sala';
+  if (/^t02-quarto-?0?2/.test(h)) return 'ap02-quarto2';
+  if (/^t0[35]/.test(h) || h === 'ap03' || h === 'ap05') return 'ap03-sala';
   if (/^t02-(quarto|sacada)/.test(h)) return 'ap02-quarto1';
   if (/^t02/.test(h) || h === 'ap02') return 'ap02-cozinha';
   if (/^t04/.test(h) || h === 'ap04') return 'ap04-sala';

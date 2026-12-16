@@ -69,6 +69,7 @@ const MODELS = {
     ],
   },
   t03: {
+    tour: 'ap03-sala',
     plans: [['t03', '3D 03'], ['t05', '3D 05']],
     name: 'Apartamento Tipo 03 e 05',
     short: 'Tipo 03 e 05',
@@ -297,9 +298,9 @@ function renderSwitch(id) {
 const PLAN_SPOTS = {
   // só os cômodos que têm imagem 360° do projeto de interiores
   '01': ['t01', [[63, 80, 'Estar e jantar', 'ap01-sala'], [93, 68, 'Cozinha', 'ap01-sala'], [18, 74, 'Quarto 01', 'ap01-quarto'], [70, 32, 'Quarto 02', 'ap01-quarto2']]],
-  '02': ['t02', [[55, 31, 'Sala', 'ap02-cozinha'], [55, 8, 'Cozinha', 'ap02-cozinha'], [55, 90, 'Quarto 01', 'ap02-quarto1']]],
-  '03': ['t03', []],
-  '05': ['t05', []],
+  '02': ['t02', [[55, 31, 'Sala', 'ap02-cozinha'], [55, 8, 'Cozinha', 'ap02-cozinha'], [55, 90, 'Quarto 01', 'ap02-quarto1'], [35, 62, 'Quarto 02', 'ap02-quarto2']]],
+  '03': ['t03', [[48, 82, 'Sala', 'ap03-sala'], [50, 60, 'Jantar', 'ap03-sala'], [85, 62, 'Cozinha', 'ap03-sala']]],
+  '05': ['t05', [[35, 52, 'Sala', 'ap03-sala'], [25, 75, 'Jantar', 'ap03-sala'], [52, 80, 'Cozinha', 'ap03-sala']]],
   '04': ['t04', [[60, 72, 'Sala', 'ap04-sala'], [70, 45, 'Cozinha', 'ap04-sala']]],
 };
 const unitPlan = $('unitPlan');
