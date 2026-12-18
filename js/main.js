@@ -281,7 +281,7 @@ function renderCard(id) {
     <p class="uc-status"><i aria-hidden="true"></i>${u.floorName} de 3 · Final ${u.fin}</p>
     <h2>Apartamento ${id}</h2>
     <p class="uc-sub">${u.tipo}${u.bedsTxt ? ` · ${u.bedsTxt}` : ''} · ${sp['área total']}</p>
-    <div class="uc-area"><b>${sp['área total']}</b><span>área total · ${sp['área equivalente']} de área equivalente</span></div>
+    <div class="uc-area"><div><b>${sp['área total']}</b><span>área total</span></div><div><b>${sp['área equivalente']}</b><span>área equivalente</span></div></div>
     <dl class="uc-grid">${rows.map(([l, v]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join('')}</dl>
     <ul class="uc-feats">${m.features.map((t) => `<li>${t}</li>`).join('')}</ul>
     <div class="uc-actions"><button type="button" class="btn" data-uc="interest">Tenho interesse</button>${m.tour ? `<a class="btn btn-ghost" href="tour.html#${m.tour}">Tour 360°</a>` : ''}<button type="button" class="btn btn-ghost uc-gal" data-uc="gallery">Galeria de imagens</button></div>
@@ -299,9 +299,9 @@ const PLAN_SPOTS = {
   // só os cômodos que têm imagem 360° do projeto de interiores
   '01': ['t01', [[63, 80, 'Estar e jantar', 'ap01-sala'], [93, 68, 'Cozinha', 'ap01-sala'], [18, 74, 'Quarto 01', 'ap01-quarto'], [70, 32, 'Quarto 02', 'ap01-quarto2']]],
   '02': ['t02', [[55, 31, 'Sala', 'ap02-cozinha'], [55, 8, 'Cozinha', 'ap02-cozinha'], [55, 90, 'Quarto 01', 'ap02-quarto1'], [35, 62, 'Quarto 02', 'ap02-quarto2']]],
-  '03': ['t03', [[48, 82, 'Sala', 'ap03-sala'], [50, 60, 'Jantar', 'ap03-sala'], [85, 62, 'Cozinha', 'ap03-sala']]],
-  '05': ['t05', [[35, 52, 'Sala', 'ap03-sala'], [25, 75, 'Jantar', 'ap03-sala'], [52, 80, 'Cozinha', 'ap03-sala']]],
-  '04': ['t04', [[60, 72, 'Sala', 'ap04-sala'], [70, 45, 'Cozinha', 'ap04-sala']]],
+  '03': ['t03', [[48, 82, 'Sala', 'ap03-sala'], [50, 60, 'Jantar', 'ap03-sala'], [85, 62, 'Cozinha', 'ap03-sala'], [28, 30, 'Quarto 01', 'ap03-quarto'], [58, 24, 'Quarto 02', 'ap03-quarto2']]],
+  '05': ['t05', [[35, 52, 'Sala', 'ap03-sala'], [25, 75, 'Jantar', 'ap03-sala'], [52, 80, 'Cozinha', 'ap03-sala'], [60, 24, 'Quarto 01', 'ap03-quarto'], [28, 30, 'Quarto 02', 'ap03-quarto2']]],
+  '04': ['t04', [[60, 72, 'Sala', 'ap04-sala'], [70, 45, 'Cozinha', 'ap04-sala'], [48, 22, 'Quarto', 'ap04-quarto']]],
 };
 const unitPlan = $('unitPlan');
 // a planta cabe inteira na área livre, e os botões acompanham a imagem

@@ -20,7 +20,10 @@ const PANOS = [
   ['ap02-quarto1', '02', 'Quarto com sacada', 'Armário com portas de vidro'],
   ['ap02-quarto2', '02', 'Quarto infantil', 'Quarto 02 com cama baixa e mesinha'],
   ['ap03-sala', '03', 'Sala e cozinha', 'Estar, jantar e cozinha integrados'],
+  ['ap03-quarto', '03', 'Quarto de casal', 'Cabeceira em madeira e cortinas'],
+  ['ap03-quarto2', '03', 'Quarto infantil', 'Quarto 02 com sacada e papel de parede xadrez'],
   ['ap04-sala', '04', 'Sala e cozinha', 'Cozinha compacta com área de serviço'],
+  ['ap04-quarto', '04', 'Quarto', 'Painel em madeira e mesa de apoio'],
 ].map(([id, ap, title, sub]) => ({ id, ap, title, sub, group: AP[ap][0] }));
 
 // links antigos do tour em 3D (t01-sala, t02-quarto-01...) caem no 360° mais próximo
@@ -31,6 +34,9 @@ function resolve(h) {
   if (/^t01-quarto-?2/.test(h)) return 'ap01-quarto2';
   if (/^t01/.test(h) || h === 'ap01') return 'ap01-sala';
   if (/^t02-quarto-?0?2/.test(h)) return 'ap02-quarto2';
+  if (/^t0[35]-quarto-?0?2/.test(h)) return 'ap03-quarto2';
+  if (/^t0[35]-quarto/.test(h)) return 'ap03-quarto';
+  if (/^t04-quarto/.test(h)) return 'ap04-quarto';
   if (/^t0[35]/.test(h) || h === 'ap03' || h === 'ap05') return 'ap03-sala';
   if (/^t02-(quarto|sacada)/.test(h)) return 'ap02-quarto1';
   if (/^t02/.test(h) || h === 'ap02') return 'ap02-cozinha';
